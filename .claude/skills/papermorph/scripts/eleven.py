@@ -44,7 +44,8 @@ after; a clip already level is left as it is, so a rerun changes nothing. --no-l
 leading or trailing silence) longer than S to S, keeping S/2 at each side: a short's length hides in the voice's own
 sentence pauses (0.4 to 1.0 s). It runs before the alignment, so the marks and cues come from the shortened clip; a
 shortened clip has no pause left to shorten, so a rerun keeps it. One cap for every pause of every beat; a pause that
-should stay long (a turn of the film) needs its beat run without it.
+should stay long (a turn of the film) needs its beat run without it. A clip ffmpeg fails to shorten keeps its pauses, and
+the run names it.
 
 A speaker may also have "af" beside its "voice": an ffmpeg audio filter (a filter graph when it has [labels]) run on
 each of its clips after the tempo and the pauses and before the levelling, a pitch or a robot voice. It belongs to
@@ -93,29 +94,42 @@ if only - spec["beats"].keys():
     sys.exit(f"--only: no beat {', '.join(sorted(only - spec['beats'].keys()))}")
 
 
+# libmp3lame in ffmpeg 9 refuses the odd-sized frames a trim, a concat or atempo hands it ("inadequate AVFrame plane
+# padding ... Error encoding a frame"): whole 1152-sample frames go in instead (music.py meets the same bug in adelay)
+FRAMES = "asetnsamples=n=1152:p=0"
+
+
+def encode(mp3, args):
+    """Re-encode mp3 in place through ffmpeg args; on a failure the clip stays as it was and ffmpeg's last line is returned."""
+    tmp = mp3.with_suffix(".part")
+    r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), *args, "-b:a", "128k", "-f", "mp3", str(tmp)],
+                       capture_output=True, text=True)
+    if r.returncode:
+        tmp.unlink(missing_ok=True)
+        return (r.stderr.strip().splitlines() or [f"ffmpeg exit {r.returncode}"])[-1]
+    tmp.replace(mp3)
+
+
 def tighten(mp3, cap):
-    """Shorten the pauses inside mp3 longer than cap to cap, in place; returns the seconds cut."""
-    log = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(mp3), "-af", "silencedetect=n=-38dB:d=0.3", "-f", "null", "-"],
-                         capture_output=True, text=True).stderr
+    """Shorten the pauses inside mp3 longer than cap to cap, in place; returns the seconds cut (0 when ffmpeg failed,
+    which is printed: the clip keeps its pauses)."""
     dur, cuts = duration(mp3), []
-    for x, y in re.findall(r"silence_start: ([\d.]+).*?silence_end: ([\d.]+)", log, re.S):
-        x, y = float(x), float(y)
+    for x, y in silences(mp3, .3, -38):
         if x > .05 and y < dur - .05 and y - x > cap + .05:   # inside the clip; one already near the cap stays
             cuts.append((x + cap / 2, y - cap / 2))
     if not cuts: return 0.0
     keep = list(zip([0.0] + [y for _, y in cuts], [x for x, _ in cuts] + [None]))
     parts = "".join(f"[0]atrim={x:.3f}{'' if y is None else f':{y:.3f}'},asetpts=N/SR/TB[p{i}];" for i, (x, y) in enumerate(keep))
-    tmp = mp3.with_suffix(".part")
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-filter_complex", parts + "".join(f"[p{i}]" for i in range(len(keep)))
-                    + f"concat=n={len(keep)}:v=0:a=1", "-b:a", "128k", "-f", "mp3", str(tmp)], check=True)
-    tmp.replace(mp3)
+    err = encode(mp3, ["-filter_complex", parts + "".join(f"[p{i}]" for i in range(len(keep))) + f"concat=n={len(keep)}:v=0:a=1,{FRAMES}"])
+    if err:
+        print(f"{mp3.name}: WARNING pauses not shortened, the clip keeps them: ffmpeg said {err!r}", file=sys.stderr)
+        return 0.0
     return sum(y - x for x, y in cuts)
 
 
 def atempo(mp3, k):
-    tmp = mp3.with_suffix(".part")
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), "-filter:a", f"atempo={k}", "-b:a", "128k", "-f", "mp3", str(tmp)], check=True)
-    tmp.replace(mp3)
+    err = encode(mp3, ["-filter:a", f"atempo={k},{FRAMES}"])
+    if err: sys.exit(f"{mp3}: --tempo {k} could not be applied: ffmpeg said {err!r}")
 
 
 def speak(text, voice, dst):
@@ -259,10 +273,11 @@ for beat, voice, sub, clean, marks, shown, cached, fresh, af in beats:
             print(f"{beat}: {toks[i]!r} moved from {v:.2f} to the end of the pause, {g[1]:.2f}")
             times[i] = round(g[1], 3)
     # ... or puts the word after a pause before it ("river? Isn't it" heard as Isn't@0.54, pause 0.78-1.21, it@1.46):
-    # when no word starts where a pause of 0.3 s or more ends and the next word comes later than 0.2 s after it,
+    # when no word starts where a pause of 0.2 s or more ends and the next word comes later than 0.2 s after it,
+    # (0.3 s missed "Nothing. I ran maintain.": a 0.29 s pause, "I" heard 0.47 s early)
     # the last word before the pause is the one spoken there
     for g0, g1 in gaps:   # (not a, b: `a` holds the arguments)
-        if g1 - g0 < .3 or any(v is not None and abs(v - g1) < .03 for v in times): continue
+        if g1 - g0 < .2 or any(v is not None and abs(v - g1) < .03 for v in times): continue
         k = max((q for q, v in enumerate(times) if v is not None and v < g0), default=None)
         n = next((v for v in times[k + 1:] if v is not None), None) if k is not None else None
         if k is not None and k > 0 and n is not None and n > g1 + .2:
