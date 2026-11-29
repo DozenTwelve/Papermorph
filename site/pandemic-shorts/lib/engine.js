@@ -1,8 +1,9 @@
 // Papermorph lesson engine: stage, drawing, timeline, questions, player.
 // A chapter page loads this file, defines CHAPTER and BEATS, then calls boot().
 'use strict';
-// A fast follow-up navigation can abort the incoming page transition.
-addEventListener('pagereveal', e => e.viewTransition?.ready.catch(() => {}));
+// A fast follow-up navigation can abort the incoming page transition. In a frame (an LMS runs the book in two),
+// Chromium's renderer crashed during page transitions, so a framed book moves between pages without one.
+for (const type of ['pageswap', 'pagereveal']) addEventListener(type, ({ viewTransition: v }) => { v?.ready.catch(() => {}); if (window.top !== window) v?.skipTransition(); });
 
 // The engine's state and helpers live in one closure. Only the names declared at the end of this file are global (the
 // API that chapters, math.js, book libraries and the scripts use), so a chapter may name its own helpers anything else
@@ -271,12 +272,12 @@ document.body.insertAdjacentHTML('afterbegin', `<div id="frame">
     </div>
   </div>
   <p class="sound-note" id="soundNote" hidden>${translate('soundFailed')}</p>
-  <button class="cover" id="cover"><div>
+  <div class="cover" id="cover"><div>
     <p class="cover-k" id="coverK"></p>
     <h1 class="cover-t" id="coverT"></h1>
-    <span class="go"><svg width="24" height="24" viewBox="0 0 18 18"><path d="M3 1.5v15l13-7.5z" fill="currentColor"/></svg><span id="coverGo">${translate('startLesson')}</span></span>
+    <button class="go" type="button"><svg width="24" height="24" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1.5v15l13-7.5z" fill="currentColor"/></svg><span id="coverGo">${translate('startLesson')}</span></button>
     <small><span id="coverMeta"></span> ${translate('coverKeys', { space: `<kbd>${translate('spaceKey')}</kbd>`, help: '<kbd>?</kbd>' })}</small>
-  </div></button>
+  </div></div>
   <div id="bar">
     <a class="icon" id="bHome" href="../" aria-label="${translate('allChapters')}" title="${translate('allChapters')}">
       <svg viewBox="0 0 18 18"><path d="M2 2h6v6H2zM10 2h6v6h-6zM2 10h6v6H2zM10 10h6v6h-6z"/></svg>
@@ -553,7 +554,7 @@ function syncLinks() {
 }
 const ctx2d = document.createElement('canvas').getContext('2d');
 function textW(str, size, italic = false) { ctx2d.font = `${italic ? 'italic ' : ''}${size}px ${MATH}`; return ctx2d.measureText(str).width; }
-const VAR = /(?<![A-Za-z°])(?:(?!(?:of|in|is|to|or|at|on|by|as|an|if|it|be|no|so|up|we|my)(?![A-Za-z]))[a-z]{1,2}|(?!(?:If|In|It|Is|On|At|No|So|Or|An|As|To|By|Up)(?![A-Za-z]))[a-z]?[A-Z]{1,3}[a-z]?)(?![A-Za-z])/g;   // capitals: A, PV, nRT   // short lowercase runs are variables (a, x, ab), except short English words
+const VAR = /(^|[^A-Za-z°])((?:(?!(?:of|in|is|to|or|at|on|by|as|an|if|it|be|no|so|up|we|my)(?![A-Za-z]))[a-z]{1,2}|(?!(?:If|In|It|Is|On|At|No|So|Or|An|As|To|By|Up)(?![A-Za-z]))[a-z]?[A-Z]{1,3}[a-z]?))(?![A-Za-z])/g;   // the letter before is matched, not looked behind at (Safari before 16.4 cannot parse that); capitals: A, PV, nRT   // short lowercase runs are variables (a, x, ab), except short English words
 const F = (n, d) => ({ f: [String(n), String(d)] });   // fraction
 const R = (x, i) => ({ r: x && x.f ? x : String(x), i: i && String(i) });   // root of a number or of F(n, d); i = index, e.g. 3 for a cube root
 const E = x => ({ sup: String(x) });                    // exponent, raised after the part before it
@@ -615,7 +616,7 @@ function M(parent, parts, { x = 0, y = 0, size = 36, fill = COL.chalk, anchor = 
       mk('tspan', italic ? { 'font-style': 'italic' } : {}, t).textContent = piece;
       w += textW(piece, sz, italic);
     };
-    for (const m of str.matchAll(VAR)) { run(str.slice(last, m.index), false); run(m[0], true); last = m.index + m[0].length; }
+    for (const m of str.matchAll(VAR)) { const at = m.index + m[1].length; run(str.slice(last, at), false); run(m[2], true); last = at + m[2].length; }
     run(str.slice(last), false);
     return w;
   };
@@ -1250,7 +1251,15 @@ const pickEls = (items, right, yes, no, onRight) => (body, api) => {
 // its thing's word as aria-label. The scene keeps drawing while the page waits (the film's ask beats, below).
 // The video (export.py) cannot tap: give the beat video: false, or a number of seconds to cut it there.
 const FIND = { saying: null, t0: 0, target: null, found: null, foundAt: -1e9 }, FIND_SEEN = .9;
-let askLine = '';   // the caption of the character's line while a film's ask waits (ui() shows it)
+// the character's line while a film's ask waits: ui() shows its caption, cut as the narration's is, piece by piece as
+// SAY plays it
+let askClip = null;
+const askLine = () => {
+  const cues = askClip ? captionCues(askClip) : [];
+  let line = cues[0]?.[1] || '';
+  for (const [t, l] of cues) { if (t > SAY.currentTime + .05) break; line = l; }
+  return line;
+};
 const mouthOf = (clip, t) => { let m = 'X'; if (t < 0) return m; for (const [at, k] of window.MOUTHS?.[clip] || []) { if (at > t) break; m = k; } return m; };
 const findMouth = () => FIND.saying ? mouthOf(FIND.saying, performance.now() / 1000 - FIND.t0) : 'X';
 const findSaw = () => performance.now() / 1000 - FIND.foundAt < FIND_SEEN ? FIND.found : null;
@@ -1260,12 +1269,12 @@ const slug = word => word.toLowerCase().trim().replace(/[\p{M}ـ]/gu, '').replac
 function findWords(things, asks, done, { end = 'q-done', there = 'q-there', hintAfter = 5, giveUpAfter = 20, minBox = 120 } = {}) {
   const gen = P.gen, stage = $('stage'), lang = CHAPTER.language || 'en';
   if (!CHAPTER.film) console.warn('findWords: CHAPTER.film is not true, so the chapter plays as a lesson: no music or effects');
-  // each clip loads (and says when it is missing) in its own element, and plays through SAY (soundUnlock)
+  // a clip is its file's address, played through SAY (soundUnlock) and loaded only then; a HEAD request says now
+  // when it is missing (no element per clip: those stayed alive after the stop and loaded every file a second time)
   const clip = (name, who) => {
-    const a = new Audio(`audio/${lang}/${name}.mp3`);
-    a.preload = 'auto'; a.clipName = name;
-    a.onerror = () => console.warn(`findWords: ${who} has no clip at audio/${lang}/${name}.mp3`);
-    return a;
+    const src = `audio/${lang}/${name}.mp3`;
+    fetch(src, { method: 'HEAD' }).then(r => { if (r.status === 404) console.warn(`findWords: ${who} has no clip at ${src}`); }, () => {});
+    return { src, clipName: name };
   };
   const list = things.filter(t => {
     const why = !t.word ? 'has no word' : !(t.g instanceof SVGGraphicsElement && stage.contains(t.g)) ? 'is not an element on the stage' : '';
@@ -1298,10 +1307,10 @@ function findWords(things, asks, done, { end = 'q-done', there = 'q-there', hint
   const say = (c, talk = false) => new Promise(ok => {
     if (!alive) return ok();
     const a = playing = SAY;
-    a.pause(); a.src = c.src; a.muted = false; a.volume = +($('volume')?.value ?? 1);
+    a.pause(); a.src = c.src; a.muted = false; a.volume = elementVolume();
     FIND.saying = talk ? c.clipName : null; FIND.t0 = now() / 1000;
-    askLine = talk ? (TIMINGS[c.clipName]?.cues || []).map(x => x[1]).join(' ') : '';
-    a.onended = () => { if (SND.word === a) SND.word = null; if (FIND.saying === c.clipName) FIND.saying = null; if (talk) askLine = ''; ok(); };
+    askClip = talk ? c.clipName : null;
+    a.onended = () => { if (SND.word === a) SND.word = null; if (FIND.saying === c.clipName) FIND.saying = null; if (talk) askClip = null; ok(); };
     SND.word = a;
     if (P.playing) a.play().catch(ok); else held = a;   // paused: the line waits for play
   });
@@ -1353,7 +1362,7 @@ function findWords(things, asks, done, { end = 'q-done', there = 'q-there', hint
     if (t) { hop(t); showWord(t); }
     if (given) await say(help, true);
     if (t) { await say(t.a); hideWord(600); FIND.found = t.g; FIND.foundAt = now() / 1000; }
-    chime.currentTime = 0; chime.volume = .5 * +($('volume')?.value ?? 1); chime.play().catch(() => {});
+    chime.currentTime = 0; chime.volume = elementVolume(.5); chime.play().catch(() => {});
     await new Promise(r => setTimeout(r, 700));
     if (!alive) return;
     k++; misses = blanks = 0; on = true; ask();
@@ -1417,9 +1426,8 @@ function findWords(things, asks, done, { end = 'q-done', there = 'q-there', hint
   };
   const cleanup = () => {
     alive = false; on = false; L.remove(); word?.remove(); starsOff(); clearTimeout(wordTimer); wiggling?.cancel();
-    for (const a of [...list.map(t => t.a), ...qs.map(q => q.a), ...qs.map(q => q.again), praise, help]) { a.onerror = null; a.pause(); }
     SAY.onended = null; SAY.pause(); chime.pause();
-    SND.word = null; askLine = '';
+    SND.word = null; askClip = null;
     Object.assign(FIND, { saying: null, target: null, found: null, foundAt: -1e9 });
   };
   P.cleanup.push(cleanup);
@@ -1529,7 +1537,7 @@ const grid = (items, cols, { multi = true, text = false } = {}) => (body, api) =
 // sign (١،٥ is 1.5).
 function rat(str) {
   let t = String(str).trim().replace(/[٠-٩۰-۹]/g, d => String(d.charCodeAt(0) & 15));
-  t = t.replace(/٫/g, '.').replace(/٬/g, DECIMAL_SIGN === ',' ? ' ' : ',').replace(/^[−–]/, '-').replace(/\s+/g, ' ').replace(/^(-?) ?\p{Sc} ?|(?<=\d) ?\p{Sc}$/gu, '$1');
+  t = t.replace(/٫/g, '.').replace(/٬/g, DECIMAL_SIGN === ',' ? ' ' : ',').replace(/^[−–]/, '-').replace(/\s+/g, ' ').replace(/^(-?) ?\p{Sc} ?/u, '$1').replace(/(\d) ?\p{Sc}$/u, '$1');
   t = /^-?\d{1,3}(?:،\d{3})+(?:\.\d+)?$/.test(t) ? t.replace(/،/g, '') : t.replace(/،/g, '.');
   const group = DECIMAL_SIGN === ',' ? ' ' : '[, ]';   // one kind of separator throughout: 1,000 000 is not a number
   t = t.replace(new RegExp(`^(-?\\d{1,3})(${group})(\\d{3}(?:\\2\\d{3})*)(?=$|[.,])`), (_, head, sep, rest) => head + rest.split(sep).join(''));
@@ -1684,6 +1692,21 @@ function bedLay(e, t) {
   const step = Math.max(.5, b.duration - BED_OVERLAP), at = e.at + Math.floor((t - e.at) / step) * step;
   if (t - at < b.duration - .05 && !SND.on.some(s => s._e === e && Math.abs(s._at - at) < 1e-6)) sfxPlay(e, false, at, t);
 }
+// iOS ignores an element's .volume too, so the first click also takes the narration (VOICE), findWords' lines (SAY) and
+// its chime (CHIME, at half) through Web Audio, in every chapter: a lesson's graph holds only these. The slider then
+// sets SND.vout and the elements stay at 1; before that click (nothing plays yet) the element's .volume does it.
+function voiceWire() {
+  const ctx = SND.vctx = SND.ctx || new AudioContext();
+  SND.vout = ctx.createGain();
+  SND.vout.gain.value = +($('volume')?.value ?? 1);
+  SND.vout.connect(ctx.destination);
+  for (const a of [...VOICE, SAY]) { ctx.createMediaElementSource(a).connect(SND.vout); a.volume = 1; }
+  const half = ctx.createGain();
+  half.gain.value = .5;
+  ctx.createMediaElementSource(CHIME).connect(half).connect(SND.vout);
+  CHIME.volume = 1;
+}
+const elementVolume = (k = 1) => SND.vout ? 1 : k * +($('volume')?.value ?? 1);
 function bgmWire(m) {
   m.g = SND.ctx.createGain();
   SND.ctx.createMediaElementSource(m.a).connect(m.g).connect(SND.out);
@@ -1728,7 +1751,8 @@ function soundUnlock(e) {
     for (const n in SND.buf) sfxLoad(n);
     for (const m of SND.bgm) bgmWire(m);
   }
-  if (SND.ctx && SND.ctx.state !== 'running' && SND.ctx.state !== 'closed') SND.ctx.resume().catch(() => {});   // also iOS 'interrupted'
+  if (!SND.vout && window.AudioContext) voiceWire();
+  for (const c of new Set([SND.ctx, SND.vctx])) if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});   // also iOS 'interrupted'
   if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return;   // a touch is a gesture at its touchend, not here
   inTap = true; setTimeout(() => { inTap = false; });   // until this event's handlers have run (setPlaying)
   for (const m of SND.bgm) bless(m.a, () => m.cur);
@@ -1768,6 +1792,8 @@ function soundTick(dt) {
   SND.last = { i: P.i, t: on || wait ? T : from, pend: !(on || wait) && (!same || !!L.pend) };
   const vol = +($('volume')?.value ?? 1), up = window.MUSIC_UP_IN_PRE;
   if (SND.out) SND.out.gain.value = vol;
+  if (SND.vout) SND.vout.gain.value = vol;
+  if (SND.vctx && SND.vctx !== ctx && SND.vctx.state !== 'running' && SND.vctx.state !== 'closed') SND.vctx.resume().catch(() => {});
   if (!SND.bgm.length || BEATS.some(b => b.ask) && !CHAPTER.film) return;   // a lesson with questions plays no music
   // the film's clock moved this frame (a clip loading or buffering holds it), or jumped (a seek, a replay)
   const runs = on && same && P.t > L.t, jump = !same && !(L.i === P.i - 1 && P.t < .5);
@@ -1842,7 +1868,9 @@ function runBeat(i) {
   if (!secs(end)) throw new Error(`beat ${i} '${b.id}': its end is ${end} (narration ${tm.dur} s, pre ${b.pre}, minDur ${b.minDur}): each must be a number of seconds`);
   return SND.len[i] = end;   // the music places itself by how long each beat really runs
 }
-const HOLD = .6;
+// The hold after every beat, 0.6 s; <html data-hold="0.3"> sets another for a book or a page (a short with a hard limit)
+const HOLD = (h => h >= 0 ? h : (console.warn(`<html data-hold="${document.documentElement.dataset.hold}">: not seconds, so the hold stays 0.6 s`), .6))(
+  parseFloat(document.documentElement.dataset.hold ?? .6));
 // A beat that clears the picture must not leave it empty while the narration has started.
 // If nothing appears before LEAD_MAX, the opening group (every tween that starts within LEAD_GROUP s of the
 // first reveal) moves earlier so it begins at LEAD_AT, just after the old panel has faded. Later steps keep their word timing.
@@ -1908,7 +1936,7 @@ function start(i, play) {
   evalTo(0);
   const a = P.audio = beatClip(i, true);
   if (a) {   // a beat with no narration ({ dur }) has no clip: wall time drives its clock
-    a.volume = +($('volume')?.value ?? 1);
+    a.volume = elementVolume();
     a.playbackRate = P.rate;
     // An aborted or superseded load (fast stepping, a reload) is not a failure: only a real error for the current clip
     // shows the note, and the note goes away as soon as a clip plays. The element is reused for later clips: the
@@ -1978,11 +2006,13 @@ function setPlaying(v) {
 }
 // A film's ask beat waiting for the reader (CHAPTER.film): P.idle counts the seconds it has waited, playing (a pause
 // holds it, as it holds the music), and the beat's continuous motion (stopClock, clockRun with tail: true) runs on past
-// its end at P.t + P.idle, so puppets breathe, blink and talk while a child looks; its beds play on (soundTick).
+// its end at P.t + P.idle, so puppets breathe, blink and talk while a child looks; its beds play on (soundTick). A
+// camera's follow shot runs on with them, as it runs on to P.end (runBeat), so the one it follows stays in the frame.
 // export.py calls P.idleAt(s) to draw a frame s seconds into the wait.
 function idleAt(s) {
   P.idle = s;
-  for (const w of TW) if (w.tail === true && w.dur) w.pf((P.t + s - w.t0) / w.dur);
+  const tail = TW.some(w => w.tail === true);
+  for (const w of TW) if ((w.tail === true || tail && w.tail === 'follow') && w.dur) w.pf((P.t + s - w.t0) / w.dur);
 }
 P.idleAt = idleAt;
 function beatDone() {
@@ -2071,29 +2101,44 @@ function goSeg(i, x) {
 }
 // Captions in pieces a young reader takes in at a glance (core/sound.md "Captions"): a cue wider than CAPTION_CHARS (a
 // Chinese, Japanese or Korean character counts two) is cut at the clause mark (, ; : — ، ؛ ，、；：！？) nearest its
-// middle, else (when it is over by more than a fifth) at the space nearest it, else between two Chinese or Japanese
-// characters; never inside an expression (5 + x = 7, س + 3 = 7) or short brackets (f(x, y)), and never leaving a piece
+// middle, else (when it is over by more than a fifth) at the space nearest it (not a no-break one), else between two
+// Chinese or Japanese words; never inside an expression (5 + x = 7, س + 3 = 7) or short brackets (f(x, y)), and never leaving a piece
 // under a quarter of the limit; a line its author marked left to right or right to left keeps the mark on each piece. timings.js holds no word times (the voice scripts keep them in the .timings.json beside the
 // narration), so a piece starts at its share of the cue's characters along the cue's time: from its start to its end,
 // else the next cue, else the clip's end. The page and export.py's .srt both
 // read captionCues(); TIMINGS keeps the voice script's cues as written (a kit's cueAt() counts those).
-const CAPTION_CHARS = 42;
+// A book sets its own limit in lib/book.css (--caption-chars: 60, for a film for grown-ups).
+const CAPTION_SET = bookSetting('--caption-chars'), CAPTION_CHARS = +CAPTION_SET > 0 ? +CAPTION_SET : 42;
+if (CAPTION_SET && CAPTION_CHARS !== +CAPTION_SET) console.warn(`lib/book.css: --caption-chars is "${CAPTION_SET}", not a number of characters (--caption-chars: 60): captions keep 42`);
 const WIDE_CHAR = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿！-｠]/u;
-const capWidth = s => { let n = 0; for (const c of s) n += WIDE_CHAR.test(c) ? 2 : 1; return n; };
+// vowel marks (harakat, shadda) and direction marks or joiners take no room of their own
+const NO_WIDTH = /[\p{M}\p{Cf}]/u;
+const capWidth = s => { let n = 0; for (const c of s) n += WIDE_CHAR.test(c) ? 2 : NO_WIDTH.test(c) ? 0 : 1; return n; };
 const CLAUSE_BREAK = /[,;:،؛](?=\s)|\s[—–](?=\s)|[，、；：！？]/g;
 const SHORT_BRACKETS = /\([^()]{1,20}\)|\[[^[\]]{1,20}\]/g;   // f(x, y), [0, 1]: kept whole like an expression
 const SIGN_END = /[=+×÷*<>≤≥≠^−\-]$/, SIGN_START = /^[=+×÷*<>≤≥≠^−\-]/;   // nor beside a sign: 'س + 3 = 7', 'x² + y² = z²'
-const SPACE_BREAK = /\s+/g, WIDE_BREAK = /(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/gu;
+// a space, but not a no-break one: an author writes 330 000 or Apollo 13 with U+00A0 to keep it in one piece
+const SPACE_BREAK = /[^\S\u00A0\u202F\u2007]+/g;
+// between two Chinese or Japanese characters, and at a word's edge where the browser finds words (Intl.Segmenter), so
+// リス stays whole in a line with no clause mark; tested a character at a time, as Safari before 16.4 has no lookbehind
+const WIDE_LETTER = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+let wordSegmenter;
+function wideBreaks(line) {
+  if (wordSegmenter === undefined) try { wordSegmenter = new Intl.Segmenter(LANGUAGE, { granularity: 'word' }); } catch { wordSegmenter = null; }
+  const at = wordSegmenter ? [...wordSegmenter.segment(line)].map(s => s.index) : [...line].map((_, i) => i);
+  return at.filter(i => i > 0 && WIDE_LETTER.test(line[i - 1]) && WIDE_LETTER.test(line[i]));
+}
 function splitLine(line, beat) {
   const width = capWidth(line);
   if (width <= CAPTION_CHARS) return [line];
   const maths = [...line.matchAll(EXPRESSION)].map(m => [m.index + m[1].length, m.index + m[0].length])
     .concat([...line.matchAll(SHORT_BRACKETS)].map(m => [m.index, m.index + m[0].length]));
-  for (const re of [CLAUSE_BREAK, SPACE_BREAK, WIDE_BREAK]) {
-    if (re !== CLAUSE_BREAK && width <= CAPTION_CHARS * 1.2) return [line];   // a clause a little over stays whole
+  const places = [() => [...line.matchAll(CLAUSE_BREAK)].map(m => m.index + m[0].length),
+    () => [...line.matchAll(SPACE_BREAK)].map(m => m.index), () => wideBreaks(line)];
+  for (const [k, find] of places.entries()) {
+    if (k && width <= CAPTION_CHARS * 1.2) return [line];   // a clause a little over stays whole
     let best = null;
-    for (const m of line.matchAll(re)) {
-      const i = re === CLAUSE_BREAK ? m.index + m[0].length : m.index;
+    for (const i of find()) {
       const a = line.slice(0, i).trimEnd(), b = line.slice(i).trimStart(), wa = capWidth(a), off = Math.abs(wa - width / 2);
       if (wa < CAPTION_CHARS / 4 || capWidth(b) < CAPTION_CHARS / 4 || maths.some(([s, e]) => i > s && i < e)
         || SIGN_END.test(a) || SIGN_START.test(b)) continue;
@@ -2104,9 +2149,9 @@ function splitLine(line, beat) {
   console.warn(`beat ${beat}: caption "${line}" is wider than ${CAPTION_CHARS} characters and has no place to cut, so it shows whole`);
   return [line];
 }
-const capCues = new WeakMap();
+const capCues = new WeakMap(), NO_CUES = [];
 function captionCues(id) {
-  const tm = TIMINGS[id], cues = tm?.cues || [];
+  const tm = TIMINGS[id], cues = tm?.cues || NO_CUES;
   if (capCues.has(cues)) return capCues.get(cues);
   const out = [];
   cues.forEach((c, k) => {
@@ -2132,13 +2177,16 @@ function ui() {
   fr.classList.toggle('held', P.started && (!P.playing || P.done));   // paused or ended: full screen keeps the controls
   fr.classList.toggle('paused', P.started && !P.playing && !P.waiting && !P.done && !BEATS[P.i].ask);
   const step = `${P.i + 1} / ${BEATS.length}   ${BEATS[P.i].title}`;
-  if (step !== stepText) { stepText = step; $('stepName').textContent = step; }
+  if (step !== stepText) {
+    stepText = step; $('stepName').textContent = step;
+    segs.forEach((f, k) => k === P.i ? f.parentNode.setAttribute('aria-current', 'step') : f.parentNode.removeAttribute('aria-current'));
+  }
   const b = BEATS[P.i];
   let text = '';
   // a question's caption shows while its narration plays, clear of the cards; a full-screen card already shows the
   // question, so it has none
   const asking = !!b.ask;
-  if (P.started && !P.done && asking && P.waiting) text = captions ? askLine : '';   // a listen-and-find character's line
+  if (P.started && !P.done && asking && P.waiting) text = captions ? askLine() : '';   // a listen-and-find character's line
   else if (P.started && !P.done && !(asking && $('ui').querySelector('.card.screen'))) {
     // a cue is [start, line], [start, line, end] or [start, line, end, 1]: with an end, the caption clears once its
     // words are over; a 1 marks a line in another language, whose subtitle shows even with captions off (as does every
@@ -2186,11 +2234,12 @@ function togglePlay() {
 }
 const back1 = () => seek(P.t > 2.5 || P.i === 0 ? P.i : P.i - 1);
 const restart = () => { for (const k in SCORE) delete SCORE[k]; hideCover(); seek(0, true); };
-$('cover').onclick = togglePlay;
+$('cover').onclick = togglePlay;   // the whole cover plays, its button for a keyboard and a screen reader (a heading cannot sit inside a button)
 $('stage').addEventListener('click', e => {
   if (e.target.closest('a.cite')) { if (P.playing && !P.waiting) setPlaying(false); return; }   // opening a source pauses the lesson
   const b = BEATS[P.i];
-  if (!b.ask && !P.done && !e.target.closest('.qlayer')) togglePlay();   // a tap on a finished film's last frame does nothing
+  // a tap on a finished film's last frame does nothing; in a film, a question beat's narration pauses like any other
+  if ((!b.ask || CHAPTER.film && !P.waiting) && !P.done && !e.target.closest('.qlayer')) togglePlay();
 });
 const citeObs = new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) autoCite(n); });
 citeObs.observe(scene, { childList: true, subtree: true });
@@ -2202,6 +2251,8 @@ $('bCC').onclick = () => setCaptions(!captions);
 $('bSpeed').onclick = () => setSpeed(SPEEDS[(SPEEDS.indexOf(P.rate) + 1) % SPEEDS.length]);
 try { const r = +localStorage.getItem('speed'); if (SPEEDS.includes(r)) setSpeed(r); } catch {}
 $('bFull').onclick = () => toggleFull();
+// an iPhone has no full screen for a page, nor does a frame not allowed it: no button that does nothing
+if (!document.documentElement.requestFullscreen || !document.fullscreenEnabled) $('bFull').hidden = true;
 // Full screen also turns the screen to the stage's orientation where the browser allows it (Android browsers lock
 // orientation only in full screen; iOS has no lock, so there the reader turns the phone). On a phone held across the
 // stage's orientation, starting the lesson goes full screen the same way, since the stage would otherwise be a strip.

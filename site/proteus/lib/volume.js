@@ -1,5 +1,5 @@
 /* Volume control for the player bar: a speaker button that opens a slider. engine.js loads this file and reads
-   #volume when it starts each beat's audio, so the control is the same in every book. */
+   #volume when it starts each beat's audio and on every frame, so the control is the same in every book. */
 'use strict';
 {
   document.getElementById('bHelp').insertAdjacentHTML('beforebegin', `<div class="volume">
@@ -15,7 +15,8 @@
   document.getElementById('bVolume').onclick = () => input.focus();
   const apply = () => {
     input.style.setProperty('--volume', +input.value * 100 + '%');
-    if (P.audio) P.audio.volume = +input.value;
+    if (SND.vout) SND.vout.gain.value = +input.value;   // iOS: the narration's volume is set in Web Audio (engine.js voiceWire)
+    else if (P.audio) P.audio.volume = +input.value;
   };
   // the volume carries over to the next chapter; a muted slider does not, so a new visit always has sound
   try { const v = +localStorage.getItem('papermorph:volume'); if (v) { input.value = v; apply(); } } catch {}

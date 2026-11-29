@@ -4,7 +4,8 @@
    scripts/refs.py) loaded first, the page also gets its References view (#references). */
 'use strict';
 // Observe aborted incoming transitions before the first rendering opportunity.
-addEventListener('pagereveal', e => e.viewTransition?.ready.catch(() => {}));
+// In a frame (an LMS runs the book in two) Chromium's renderer crashed during page transitions: skip them there.
+for (const type of ['pageswap', 'pagereveal']) addEventListener(type, ({ viewTransition: v }) => { v?.ready.catch(() => {}); if (window.top !== window) v?.skipTransition(); });
 
 const Contents = (() => {
   // Interface text in the page's <html lang>, as in the lessons; missing keys fall back to English.
@@ -205,7 +206,8 @@ const Contents = (() => {
           heading?.focus({ preventScroll: true });
         }
       };
-      if (animate && document.startViewTransition && !reduced && !CSS.supports('-moz-orient', 'inline')) {
+      // In a frame, the same crash as the page transitions above: swap at once.
+      if (animate && document.startViewTransition && !reduced && window.top === window && !CSS.supports('-moz-orient', 'inline')) {
         const transition = document.startViewTransition(apply);
         // Navigation can interrupt either promise; the new view is already applied.
         transition.ready.catch(() => {});

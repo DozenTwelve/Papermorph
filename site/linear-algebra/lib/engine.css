@@ -32,7 +32,7 @@ button[hidden] { display: none; }
 #ui { position: absolute; left: 0; top: 0; width: var(--sw, 1600px); height: var(--sh, 900px); pointer-events: none; }
 #ui > * { pointer-events: auto; }
 
-.cover { position: absolute; left: 0; top: 0; width: var(--sw, 1600px); height: var(--sh, 900px); display: grid; place-items: center; background: color-mix(in srgb, var(--page) 50%, transparent); border: 0; }
+.cover { position: absolute; left: 0; top: 0; width: var(--sw, 1600px); height: var(--sh, 900px); display: grid; place-items: center; background: color-mix(in srgb, var(--page) 50%, transparent); border: 0; cursor: pointer; }
 .cover[hidden] { display: none; }
 .cover > div { display: flex; flex-direction: column; align-items: center; }
 .cover-k { margin: 0 0 10px; text-align: center; font-size: 22px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--quiz); }
@@ -42,7 +42,7 @@ button[hidden] { display: none; }
 .cover .go { animation-delay: .18s; }
 .cover small { animation-delay: .26s; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-.cover .go { display: inline-flex; align-items: center; gap: 16px; padding: 20px 40px; border-radius: 999px; background: var(--chalk); color: var(--board); font-weight: 600; font-size: 32px; }
+.cover .go { display: inline-flex; align-items: center; gap: 16px; padding: 20px 40px; border: 0; border-radius: 999px; background: var(--chalk); color: var(--board); font-weight: 600; font-size: 32px; }
 .cover small { display: block; margin-top: 22px; font-size: 22px; text-align: center; color: var(--dim); }
 .paused-mark { position: absolute; left: 0; top: 0; width: var(--sw, 1600px); height: var(--sh, 900px); display: none; place-items: center; pointer-events: none; }
 .paused .paused-mark { display: grid; }
@@ -290,7 +290,8 @@ a.btn { text-decoration: none; display: inline-block; }
 .icon.speed { width: auto; min-width: 44px; padding: 0 10px; border-radius: 22px; font-size: 16px; }
 /* An upright stage is seen at about half the scale of a wide one on the same screen: bigger caption text. */
 :root[data-stage="portrait"] .step { width: 120px; }   /* the 900-wide bar keeps room for the steps */
-:root[data-stage="portrait"] .caption { font-size: 38px; bottom: 60px; }
+/* :where() keeps this rule as specific as .caption alone, so a book's ':root .caption { bottom: … }' moves it here too */
+:where(:root[data-stage="portrait"]) .caption { font-size: 38px; bottom: 60px; }
 /* Right-to-left interface text (engine.js sets <html dir="rtl"> for Arabic). Cards, captions, help and the cover read from
    the right through the logical properties above (border-inline-start, inset-inline-end, …). The stage and the player bar
    keep their left-to-right geometry, so a drawing's coordinates, the timeline and the ← → keys mean the same in every
