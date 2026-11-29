@@ -1,8 +1,9 @@
 // Papermorph lesson engine: stage, drawing, timeline, questions, player.
 // A chapter page loads this file, defines CHAPTER and BEATS, then calls boot().
 'use strict';
-// A fast follow-up navigation can abort the incoming page transition.
-addEventListener('pagereveal', e => e.viewTransition?.ready.catch(() => {}));
+// A fast follow-up navigation can abort the incoming page transition. In a frame (an LMS runs the book in two),
+// Chromium's renderer crashed during page transitions, so a framed book moves between pages without one.
+for (const type of ['pageswap', 'pagereveal']) addEventListener(type, ({ viewTransition: v }) => { v?.ready.catch(() => {}); if (window.top !== window) v?.skipTransition(); });
 
 // The engine's state and helpers live in one closure. Only the names declared at the end of this file are global (the
 // API that chapters, math.js, book libraries and the scripts use), so a chapter may name its own helpers anything else
