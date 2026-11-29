@@ -27,15 +27,22 @@ const smooth = q => q * q * (3 - 2 * q);
 function seeded(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 // the cut-out figures' widths at 1000 tall, by file name: the book fills it, Object.assign(MEME, { 'meme-cook': 672 })
 const MEME = {};
+// a cut-out's width at h tall; a name MEME lacks says so once, by name, and stands in at 0.6 of its height
+const MEME_MISSED = new Set();
+function memeW(name, h) {
+  if (MEME[name]) return MEME[name] * h / 1000;
+  if (!MEME_MISSED.has(name)) { MEME_MISSED.add(name); console.error(`meme '${name}': no width in MEME: the book sets each cut-out's width at 1000 tall, Object.assign(MEME, { '${name}': 600 })`); }
+  return .6 * h;
+}
 // one meme crossing the frame left to right, then a fast swarm of the same (smaller and higher is farther away):
 // first at t0 for `cross` s, h tall with its foot at y; then n more from t0 + after
 function swarm(g, name, t0, { h = 560, y = 1500, cross = 1.6, n = 16, after = 1.3, seed = 7, hmin = 300, ymin = 1180 } = {}) {
-  const w = MEME[name] * h / 1000;
+  const w = memeW(name, h);
   const e = meme(g, name, -w / 2 - 40, y, h, t0, { rise: 0, dur: .01 });
   tw(e, { x: W + w / 2 + 40 }, t0, cross, lin); sfx(BEAT_ID, t0 + .1, 'whoosh', .6);
   const R = seeded(seed);
   for (let i = 0; i < n; i++) {
-    const t1 = t0 + after + i * .12 + R() * .08, far = R(), hh = hmin + (1 - far) * (h - hmin), ww = MEME[name] * hh / 1000;
+    const t1 = t0 + after + i * .12 + R() * .08, far = R(), hh = hmin + (1 - far) * (h - hmin), ww = memeW(name, hh);
     const f = meme(g, name, -ww / 2 - 20, ymin + (1 - far) * (y - ymin), hh, t1, { rise: 0, dur: .01 });
     tw(f, { x: W + ww / 2 + 20 }, t1, .55 + far * .35, lin);
     if (i % 4 === 0) sfx(BEAT_ID, t1, 'whoosh', .35);
@@ -68,8 +75,15 @@ function shot(p, t0, t1, { bg, whip = false, swipe = false } = {}) {
   return g;
 }
 let BEAT_ID = '';   // the beat being built, for sfx() calls made by helpers
-// a full-bleed picture with a slow push from scale s0 to s1 (and drift dx, dy) over t0..t1
+// a full-bleed picture with a slow push from scale s0 to s1 (and drift dx, dy) over t0..t1. A drift wider than the
+// push leaves room for (W (s1 - 1) / 2 across, H (s1 - 1) / 2 down) would bare the frame's edge: it is held to that,
+// and the console names the s1 that would let it go the whole way
 function photo(g, name, t0, t1, { s0 = 1.02, s1 = 1.1, dx = 0, dy = 0, dim = 0, ai = true } = {}) {
+  const mx = W * (s1 - 1) / 2, my = H * (s1 - 1) / 2;
+  if (Math.abs(dx) > mx + .5 || Math.abs(dy) > my + .5) {
+    console.warn(`photo '${name}': a drift of ${dx}, ${dy} at s1 ${s1} would show the frame's edge, so it stops at ${Math.round(Math.sign(dx) * Math.min(Math.abs(dx), mx))}, ${Math.round(Math.sign(dy) * Math.min(Math.abs(dy), my))}: s1 ${(1 + Math.max(2 * Math.abs(dx) / W, 2 * Math.abs(dy) / H)).toFixed(3)} lets it drift all the way`);
+    dx = Math.max(-mx, Math.min(mx, dx)); dy = Math.max(-my, Math.min(my, dy));
+  }
   const im = G(g, { x: CX, y: H / 2, s: s0 });
   mk('image', { href: `../img/${name}.webp`, x: -W / 2, y: -H / 2, width: W, height: H, preserveAspectRatio: 'xMidYMid slice' }, im);
   tw(im, { s: s1, x: CX + dx, y: H / 2 + dy }, t0, t1 - t0, lin);
@@ -115,10 +129,11 @@ function wide(g, name, keys) {
 }
 // a small grey label top left: a source or "AI illustration"; shown with ?tags (as export.py shows them), so a cut
 // being worked on stays clean while the calls stay in place. A long tag is set smaller to end inside x 810; a second
-// tag at the same spot of the same shot (an AI picture and a number's source) stacks below the first
+// tag at the same spot of the same shot (an AI picture and a number's source) stacks below the first.
+// { always: true } shows it in the page too: for a unit or a source the viewer is meant to read (mm Hg under a number)
 const TAGS = new URLSearchParams(location.search).has('tags');
-function srcTag(g, str, x, y, t0) {
-  if (!TAGS) return G(g, { o: 0 });
+function srcTag(g, str, x, y, t0, { always = false } = {}) {
+  if (!TAGS && !always) return G(g, { o: 0 });
   str = str.toUpperCase();
   const at = g._tags || (g._tags = {}), n = at[x + ',' + y] = (at[x + ',' + y] || 0) + 1;
   // the box fits the drawn text: letter-spacing (.06em) adds that much after every character; 4 px spare for Gecko.
@@ -161,17 +176,25 @@ function marker(g, x, y, w, h, t0, dur = .3) {
   prog(q => { r.setAttribute('width', w * q); if (rtl) r.setAttribute('x', x + w * (1 - q)); }, t0, dur, out);
   return r;
 }
+// an icon name icons.js lacks says so once, with names that look like it, and draws an empty square
+const ICON_MISSED = new Set();
+function iconMissed(name) {
+  if (ICON_MISSED.has(name)) return; ICON_MISSED.add(name);
+  const stem = name.replace(/-fill$/, '').split('-')[0], near = Object.keys(ICONS).filter(k => k.includes(stem)).slice(0, 8);
+  console.error(`ico '${name}': not in ICONS (lib/icons.js, Phosphor's fill set)${near.length ? `; near it: ${near.join(', ')}` : ''}`);
+}
 // a Phosphor icon (fill weight), size px square, centred on (x, y)
 function ico(g, name, x, y, size, fill, t0, { from = .5, dur = .25 } = {}) {
   const e = G(g, { x, y, s: from, o: 0 });
   const sv = mk('svg', { x: -size / 2, y: -size / 2, width: size, height: size, viewBox: '0 0 256 256', fill }, e);
-  sv.innerHTML = ICONS[name];
+  if (!ICONS[name]) iconMissed(name);
+  sv.innerHTML = ICONS[name] || '<rect x="48" y="48" width="160" height="160" rx="24" fill="none" stroke="currentColor" stroke-width="16"/>';
   if (t0 === undefined) put(e, { s: 1, o: 1 }); else tw(e, { s: 1, o: 1 }, t0, dur, out);
   return e;
 }
 // a meme cut-out, h tall, its foot at (x, y); rises in from below
 function meme(g, name, x, y, h, t0, { flip = false, rise = 260, dur = .35 } = {}) {
-  const w = MEME[name] * h / 1000, e = G(g, { x, y: y + rise, o: 0 });
+  const w = memeW(name, h), e = G(g, { x, y: y + rise, o: 0 });
   const im = mk('image', { href: `../img/${name}.webp`, x: -w / 2, y: -h, width: w, height: h }, e);
   if (flip) im.setAttribute('transform', 'scale(-1,1)');
   if (t0 <= .01 && rise === 0) put(e, { y, o: 1 }); else tw(e, { y, o: 1 }, t0, dur, out);   // already standing on a beat's first frame
