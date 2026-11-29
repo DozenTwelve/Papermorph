@@ -36,4 +36,4 @@ Arabic letters join and have no italic, so the engine and the kits set Arabic te
 
 A typed answer may use Arabic-Indic digits: `rat()` reads ٣ as 3 and ٠٫٧٥ as 0.75. The Arabic comma `،`, that keyboard's comma key, groups thousands between groups of three digits (`١،٠٠٠`, `$١،٠٠٠` or `١،٠٠٠٫٥`) and is the decimal sign anywhere else (`١،٥`).
 
-Captions measure an Arabic line by its letters: vowel marks (harakat, shadda) and direction marks do not count toward a caption's length, so a vowelled children's line is cut where the same line without its marks would be ([core/engine.md](engine.md#captions)).
+Captions measure an Arabic line by its letters: vowel marks (harakat, shadda) and direction marks do not count toward a caption's length, so a vowelled children's line is cut where the same line without its marks would be ([core/engine.md](engine.md#player), Captions).

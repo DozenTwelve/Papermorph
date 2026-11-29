@@ -540,7 +540,7 @@ async def check_arabic_maths(browser, errors):
 
 async def check_captions(browser, errors):
     """A long cue shows as short pieces, cut at clause marks first, timed by its characters; Chinese and Japanese
-    characters count two and cut between characters; a line is never cut inside an expression or beside a sign, and
+    characters count two and cut between words; a no-break space and vowel marks do not count as places or letters; a line is never cut inside an expression or beside a sign, and
     an author's direction mark goes on every piece."""
     page = await open_lesson(browser, "en", errors)
     crew = [[0, "The crew were Jim Lovell, the commander, Jack Swigert and Fred Haise."],
@@ -565,6 +565,11 @@ async def check_captions(browser, errors):
     assert len(ja) > 1 and ''.join(ja) == "さんにんのうちゅうひこうしはつきへむかっていたがとちゅうでたいへんなことがおきました" and all(len(p) <= 21 for p in ja), f"Japanese pieces: {ja}"
     fxy = await page.evaluate("TIMINGS.idea.cues = [[0, 'The displayed equation is f(x, y) = x + y + z + a + b which gives the result.']]; ENGINE.captionCues('idea').map(c => c[1])")
     assert len(fxy) > 1 and any("f(x, y) = x + y + z + a + b" in p for p in fxy), f"pieces cut an expression: {fxy}"
+    # a no-break space keeps its two words in one piece; Japanese with no marks is cut between words, not inside one
+    nbsp = await page.evaluate("TIMINGS.idea.cues = [[0, 'Apollo thirteen was then 330\\u00a0000 kilometres from the Earth.']]; ENGINE.captionCues('idea').map(c => c[1])")
+    assert len(nbsp) > 1 and any("330\u00a0000" in p for p in nbsp), f"cut at a no-break space: {nbsp}"
+    squirrel = await page.evaluate("TIMINGS.idea.cues = [[0, '小さな馬は川を渡ろうとしましたがリスは深いと言い牛は浅いと言いました']]; ENGINE.captionCues('idea').map(c => c[1])")
+    assert len(squirrel) > 1 and not any(p.endswith("リ") for p in squirrel), f"Japanese cut inside a word: {squirrel}"
     url = "https://history.nasa.gov/SP-350/ch-13-1.html#and-a-very-long-anchor-name"
     assert await page.evaluate(f"TIMINGS.idea.cues = [[0, {json.dumps(url)}]]; ENGINE.captionCues('idea').map(c => c[1])") == [url], "uncuttable line"
     await page.close()
@@ -576,6 +581,9 @@ async def check_captions(browser, errors):
                         ("Look at a² + b² + c² + d² + e² + f² = g² for a long while now.", "a² + b² + c² + d² + e² + f² = g²")]:
         cut = await page.evaluate(f"TIMINGS.idea.cues = [[0, {json.dumps(text)}]]; ENGINE.captionCues('idea').map(c => c[1])")
         assert len(cut) > 1 and any(whole in p for p in cut), f"pieces cut an expression: {cut}"
+    # vowel marks take no room: the vowelled line is as short as the bare one (34 letters, one piece)
+    vowelled = "ذَهَبَ الحِصَانُ الصَّغِيرُ إِلَى النَّهْرِ البَعِيدِ"
+    assert await page.evaluate(f"TIMINGS.idea.cues = [[0, {json.dumps(vowelled)}]]; ENGINE.captionCues('idea').map(c => c[1])") == [vowelled], "vowel marks counted as letters"
     marked = await page.evaluate("TIMINGS.idea.cues = [[0, '\\u200Eنعرف من السؤال الطويل أن 5 + x = 7، ثم نبحث عن قيمة كل حرف في المعادلة']]; ENGINE.captionCues('idea').map(c => c[1])")
     assert len(marked) > 1 and all(p.startswith(chr(0x200E)) for p in marked), f"direction mark lost: {marked!r}"
     await page.evaluate(f"TIMINGS.idea.cues = [[0, {json.dumps(line)}]]")
