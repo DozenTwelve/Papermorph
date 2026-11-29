@@ -26,7 +26,7 @@ clip, a mouth) or a text that cannot fit as a console error naming it, and stand
 a console warning is for a judgement (a picture drifting to its edge, a credit low in the frame).
 
 Then, from the first browser, each beat's voice length (pre + its clip) against its real length (P.end). A beat runs to
-its last tween plus HOLD (0.6 s), so a tween or a clockRun past D lengthens it silently: the overrun past voice + HOLD
+its last tween plus the hold (0.6 s, or the page's <html data-hold>, read from the engine's HOLD), so a tween or a clockRun past D lengthens it silently: the overrun past voice + HOLD
 is printed, and marked when over 1 s (a helper without the beat's D: clockRun(f, 0, { tail: true }) runs to the end
 and never lengthens it). Mirrored beats meant to run alike show here too. A silent beat ({ dur: s }, no clip) counts
 its dur as its voice and is labelled so.
@@ -37,7 +37,7 @@ from browsers import LOAD_FAILED, answers, exe, firefox, missing, not_beats
 
 HARMLESS = re.compile(r"GPU stall due to ReadPixels|THREE\.WebGLProgram|WEBGL_debug_renderer_info is deprecated"
                       r"|downloadable font: download failed.*status=2152398850")   # NS_BINDING_ABORTED: a seek cut the load off
-HOLD = .6
+HOLD = .6   # the engine's default, for a page whose engine predates HOLD
 # the player's palette, once a chapter: words in --chalk on --board (the stage, the cover's title) and --board on --chalk
 # (the Play button) must read; a stylesheet other than book.css setting part of the set (an episode's own <style>
 # darkening --board and leaving --chalk) is named, since that is how the palette came apart
@@ -95,7 +95,7 @@ LOOK = r"""async () => {
 
 async def chapter(pg, cur, url):
     """[(beat id, voice length, real length)]; page errors and console messages land in cur."""
-    cur.update(beat="(load)", errs=[], cons=[], miss=[], look=[])
+    cur.update(beat="(load)", errs=[], cons=[], miss=[], look=[], hold=HOLD)
     await pg.goto(f"{url}?beat=0&t=0"); await pg.wait_for_timeout(500)
     if msg := await not_beats(pg, url):
         if not cur["errs"]: cur["errs"].append(("(load)", msg))   # else the page stopped at load: its own errors say why
@@ -105,6 +105,7 @@ async def chapter(pg, cur, url):
     except Exception:
         pass   # a page that did not load says why below
     try:
+        cur["hold"] = await pg.evaluate(f"typeof HOLD === 'number' ? HOLD : {HOLD}")
         ids = await pg.evaluate("BEATS.map(b => b.id)")
     except Exception as e:
         cur["errs"].append(("(load)", f"the page did not load: {str(e).splitlines()[0]}")); return []
@@ -159,7 +160,7 @@ async def main(a):
                 url = f"{a.url}{ch}/"
                 answers(url)
                 rows = await chapter(pg, cur, url)
-                lengths.setdefault(ch, rows)
+                lengths.setdefault(ch, (rows, cur.get("hold", HOLD)))
                 errs, miss = summary(cur["errs"]), summary(cur["miss"])
                 cerr = summary((bt, t) for k, bt, t in cur["cons"] if k == "error")
                 warn = summary((bt, t) for k, bt, t in cur["cons"] if k == "warning")
@@ -175,11 +176,11 @@ async def main(a):
                 for w in lwarn: print("  caption      ", w)
                 bad += len(errs) + len(miss) + len(lerr) + sum(not HARMLESS.search(e) for e in cerr)
             await b.close()
-    for ch, rows in lengths.items():
+    for ch, (rows, hold) in lengths.items():
         if not rows: continue
-        print(f"== {ch} beat lengths: voice (pre + clip) and real (P.end), overrun past voice + {HOLD} s hold")
+        print(f"== {ch} beat lengths: voice (pre + clip) and real (P.end), overrun past voice + {hold:g} s hold")
         for bid, voice, end in rows:
-            over = end - voice - HOLD
+            over = end - voice - hold
             print(f"  {bid:14s} voice {voice:6.2f}  real {end:6.2f}  {over:+6.2f}" + ("  <- lengthened: a tween or clockRun past D" if over > 1 else ""))
         print(f"  film {sum(e for _, _, e in rows):.2f} s")
     return 1 if bad else 0
@@ -188,7 +189,7 @@ async def main(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("chapters", nargs="+", help="chapter folders under --url, e.g. ch03")
-    ap.add_argument("--url", default="http://localhost:8765/", help="the book, served")
+    ap.add_argument("--url", required=True, help="the book, served: http://localhost:8765/<book>/")
     ap.add_argument("--browsers", default="chromium,firefox", help="comma-separated: chromium, firefox, webkit")
     a = ap.parse_args(); a.url = a.url.rstrip("/") + "/"
     sys.exit(asyncio.run(main(a)))
