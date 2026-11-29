@@ -64,6 +64,7 @@ A lifted figure is one drawing, and that pulls towards stills: a figure lifted w
 - `catLife(q, ph, { d })`, which swishes the tail and twitches the head; give it the distance walked and it swings the legs at the ground's pace.
 - The pose keys `sk` (a sway from the foot) and `w` (a kitten growing plump).
 - `inkSmoke`, which draws smoke or steam as a cream ribbon with an ink edge and hatching, curling up the way an ink drawing shows it.
+- `thinkCloud(parent, x, y, bx, by, { r, paper, ink })` (`paper.js`, for any picture book), a thought rising from a head in three dots to a cloud whose `inside` group holds what is thought of; `pose(q, t0, t1)` grows it in on the paper kit's steps.
 
 `coverage(cam, shots, { cast, wideOnly, overlays, D })` (`paper.js`) cuts a scene from a shot list and keeps each shot clean: a `single` or `close` shows its speaker alone, the other puppets and the props listed in `wideOnly` hidden (a laptop or a cable on the puppets' plane stays sharp while the set goes soft, and reads as floating), an overlay (an insert, a screen filling the frame) shows only in its shot, and `shot(q).on(name)` says which puppets to pose this frame, so the hidden ones cost nothing. One film's owner set the rule it serves: a line is a frontal single of whoever says it, an event is the wide stage. A shot at or past `D` (the narration's end on the beat's clock, the scene's `pre` already in it) never shows; `coverage` names it in a console warning, which `check.py` prints.
 

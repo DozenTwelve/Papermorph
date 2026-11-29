@@ -299,6 +299,22 @@ function trunkWipe(p, t0, dur, mode = 'in') {
   const k = SH / 900, [a, b] = mode === 'in' ? [SW + 50, -200] : [-200, -(2100 * k + 50)];   // drawn for 900 tall: scaled to the frame
   return q => { const u = Math.min(1, Math.max(0, (q - t0) / dur)); vis(g, mode === 'in' ? u > 0 : u < 1); tf(g, `translate(${(a + (b - a) * ease(u)).toFixed(0)},0) scale(${k})`); };
 }
+// A thought: a little cloud of paper with an ink rim rising from (x, y) (a head) in three dots to a bubble at (bx, by),
+// holding whatever the scene puts in its `inside` group. pose(q, t0, t1) grows it in over 0.4 s on the paper kit's
+// steps from t0, gone at t1. Joke Collection, Millions of Cats and The Little Horse each drew their own; this is
+// Millions of Cats' (`paper` and `ink` give a book's own colours)
+function thinkCloud(parent, x, y, bx, by, { r = 120, paper = '#efe8d6', ink = '#1e1a16' } = {}) {
+  const g = mk('g', {}, parent), bub = mk('g', {}, g), inside = mk('g', {}, bub);
+  const lump = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI * 2; return `<circle cx="${(Math.cos(a) * r * .78).toFixed(1)}" cy="${(Math.sin(a) * r * .55).toFixed(1)}" r="${(r * .42).toFixed(1)}"/>`; }).join('');
+  bub.insertAdjacentHTML('afterbegin', `<g filter="url(#paper)"><g fill="${ink}">${lump}</g></g><g fill="${paper}" transform="scale(.95)">${lump}<ellipse rx="${r * .8}" ry="${r * .58}"/></g>`);
+  const dots = [.25, .5, .75].map((k, i) => mk('circle', { cx: x + (bx - x) * k, cy: y + (by - y) * k, r: 8 + i * 6, fill: paper, stroke: ink, 'stroke-width': 3 }, g));
+  bakeAll(bub);
+  return { g, inside, pose(q, t0, t1 = Infinity) {
+    const on = q >= t0 && q < t1; vis(g, on); if (!on) return;
+    const u = span(q, t0, t0 + .4); dots.forEach((d, i) => vis(d, u > i / 4));
+    tf(bub, `translate(${bx} ${by + Math.sin(q * 2) * 3}) scale(${Math.max(.01, Math.floor(u * 4) / 4)})`);
+  } };
+}
 // The title card at the end: a paper label that drops in on its pin, as wide as its words. The words default to the
 // player's "The End" in the page's language (<html lang>); give your own in the book's language. { x, y } is the card's
 // centre (default the frame's centre), size the letters' height in px (a title too long for the frame gets smaller
