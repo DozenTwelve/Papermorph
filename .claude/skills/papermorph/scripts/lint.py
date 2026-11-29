@@ -15,7 +15,7 @@ Errors (exit status 1):
   math      the chapter uses a maths helper from lib/math.js but does not load it after engine.js
   beat      a beat id has no entry in audio/<lang>/timings.js or no MP3 (a silent beat, { dur: s } in its fourth slot,
             needs neither)
-  mark      m('name') is not a mark of any beat
+  mark      m('name') is not a mark of any beat; a narration [[...]] that is no mark ([[two words]], [[a-b]]), read aloud
   stale     the narration's text differs from timings.js, or a narration [[mark]] is missing there: run tts.py again
   style     style.json is not valid JSON or lacks schema, tier, book, words, look or voice
   sound     sfx(beat, t, 'name') names an audio/sfx/<name>.mp3 that is missing, or music('file') a file that is (calls
@@ -364,6 +364,9 @@ def lint_chapter(ch, content, out):
                 err('stale', f'narration beat {b} has no timings')
                 continue
             said_marks, timed = set(MARK.findall(said)), set(T[b].get('marks', {}))
+            if bad := re.search(r'\[\[[^\]]*\]?\]?|\]\]', MARK.sub('', said)):
+                err('mark', f"beat {b}: {bad.group(0)!r} is not a [[mark]] (a mark's name is letters, digits and _): the voice "
+                            "reads it aloud and the captions show it")
             if said_marks - timed:
                 err('stale', f"beat {b}: narration marks {', '.join(sorted(said_marks - timed))} are not in timings.js")
             if timed - said_marks:

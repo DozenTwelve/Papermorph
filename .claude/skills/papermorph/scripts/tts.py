@@ -15,7 +15,8 @@ A speaker may also have "af", an ffmpeg audio filter (a filter graph when it has
 as eleven.py does: "asetrate=24000*1.22,aresample=24000,atempo=1/1.22" raises a voice with its length kept (both
 engines give 24 kHz). The words and marks come from the untreated take, kept as .tts/<narration>.<beat>.mp3 beside
 the narration file; the cache records the filter, so a rerun never treats a clip twice and a changed filter treats
-the kept take again with no new request. A filter that changes the length by more than 0.06 s is named.
+the kept take again with no new request. A filter that changes the length by more than 0.06 s is named (one that only
+trims the silence after the last word is said to leave the marks as they are).
 
 Respell a word for the voice with {{shown|spoken}}: the voice says "spoken", the captions show "shown"
 ({{Safety-II|Safety Two}}, {{IT|I T}}, {{Luria|LOO-ree-uh}}). The spoken text alone keys the cache, so wrapping
@@ -85,10 +86,10 @@ async def synth_with_retries(beat, text, voice, rate, mp3_path, pitch):
             await asyncio.sleep(delay)
 
 
-async def explain_no_audio(beat, voice, rate, out_dir):
+async def explain_no_audio(beat, voice, rate, work):
     """The message for a beat that ran out of attempts: whether the voice or this beat's text failed."""
     from edge_tts.exceptions import NoAudioReceived
-    with tempfile.NamedTemporaryFile(dir=out_dir, prefix=".probe-", suffix=".mp3", delete=False) as f:
+    with tempfile.NamedTemporaryFile(dir=work, prefix=".probe-", suffix=".mp3", delete=False) as f:
         probe_path = Path(f.name)
     try:
         await synth(PROBE_TEXT, voice, rate, probe_path)  # default pitch
@@ -105,12 +106,12 @@ async def explain_no_audio(beat, voice, rate, out_dir):
             "Rerun later, or choose another voice for the whole book (uv run --with edge-tts edge-tts --list-voices).")
 
 
-async def edge_beat(beat, text, voice, rate, mp3_path, out_dir, pitch):
+async def edge_beat(beat, text, voice, rate, mp3_path, work, pitch):
     from edge_tts.exceptions import NoAudioReceived
     try:
         return await synth_with_retries(beat, text, voice, rate, mp3_path, pitch)
     except NoAudioReceived:
-        raise SystemExit(await explain_no_audio(beat, voice, rate, out_dir)) from None
+        raise SystemExit(await explain_no_audio(beat, voice, rate, work)) from None
 
 
 KOKORO = {}   # one pipeline per accent, loaded once per run
@@ -149,6 +150,8 @@ def split_marks(raw):
     if "{{" in raw_said or "}}" in raw_said:
         raise ValueError(f"{raw!r}: a {{{{ or }}}} is not a {{{{shown|spoken}}}} pair, so the voice would read it")
     said = MARK.sub("", raw_said)
+    if m := re.search(r"\[\[[^\]]*\]?\]?|\]\]", said):   # [[two words]], [[a-b]], [[ x]]: the voice would read it out
+        raise ValueError(f"{m.group(0)!r} in {raw!r} is not a [[mark]]: a mark's name is letters, digits and _ ([[two_words]])")
     shown = []
     for m in pairs:
         at = len(MARK.sub("", SAY.sub(lambda x: x.group(2), raw[:m.start()])))   # where it starts in the spoken text
@@ -329,13 +332,17 @@ def duration(mp3):
 def treat(mp3, af, beat, ar=44100, bitrate="128k"):
     """A speaker's own treatment (its "af" in the narration file's voices), in place, written at ar Hz and bitrate;
     warns when it changes the length, since the marks come from the untreated clip. eleven.py and tts.py share it."""
-    tmp, d0 = mp3.with_suffix(".part"), duration(mp3)
+    from silence import speech_end   # silence.py imports this file
+    tmp, d0, e0 = mp3.with_suffix(".part"), duration(mp3), speech_end(mp3)
     flt = ["-filter_complex", af] if "[" in af else ["-af", af]   # a chain with labels is a filter graph
     r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3), *flt, "-ar", str(ar), "-b:a", bitrate, "-f", "mp3", str(tmp)],
                        capture_output=True, text=True)
     if r.returncode: sys.exit(f"{beat}: its speaker's \"af\" did not run in ffmpeg: {r.stderr.strip().splitlines()[-1] if r.stderr.strip() else 'no output'}")
     tmp.replace(mp3)
-    if abs((d1 := duration(mp3)) - d0) > .06:
+    if abs((d1 := duration(mp3)) - d0) > .06 and abs(speech_end(mp3) - e0) <= .06:   # a trim of the silence at the end
+        print(f"{beat}: its treatment changed the length {d0:.2f} -> {d1:.2f} s at the end only, in the silence after the "
+              "last word: the marks and captions hold")
+    elif abs(d1 - d0) > .06:
         print(f"{beat}: WARNING its treatment changed the length {d0:.2f} -> {d1:.2f} s: the marks and captions, aligned on the "
               "untreated clip, drift by that much (pitch with asetrate and give the length back with atempo)", file=sys.stderr)
 
@@ -380,13 +387,19 @@ async def main(src, out_dir):
         who = voices[name] if name is not None else spec   # no speaker: the file's own voice
         sub = raw.get("sub") if isinstance(raw, dict) else None   # the line's subtitle, one cue for the whole clip
         raw = raw["text"] if isinstance(raw, dict) else raw
+        if "voice" not in who:
+            raise SystemExit(f"{beat}: no \"voice\" for it: give the narration file a \"voice\" (en-US-AndrewNeural)"
+                             + (f" or one under its speaker {name!r}" if name is not None else ", or the line a speaker"))
         voice, rate, pitch = who["voice"], who.get("rate", "+0%"), who.get("pitch", "+0Hz")
         af = who.get("af") if name is not None else None   # the speaker's own treatment, an ffmpeg filter
         if pitch != "+0Hz" and engine == "kokoro":
             raise SystemExit(f"{beat}: pitch is Edge only")
         mp3 = out_dir / f"{beat}.mp3"
         old = cache.get(beat)
-        clean, marks, shown = split_marks(raw)
+        try:
+            clean, marks, shown = split_marks(raw)
+        except ValueError as e:
+            raise SystemExit(f"{beat}: {e}") from None
         for n, fixed in misread_numbers(clean) if engine == "edge" and voice.lower().startswith("ar-") else []:
             how = (f"write {fixed!r}, or {{{{{n}|{fixed}}}}} to keep {n!r} in the captions" if fixed else
                    "write it with no thousands sign and a point before its decimal part (١٠٠٠, ١٠٠٠.٥)")
@@ -407,13 +420,14 @@ async def main(src, out_dir):
         if reusable:
             words = old["words"]
         if not reusable or treated != af:   # a new take, or a treatment added, changed or taken off
-            with tempfile.NamedTemporaryFile(dir=out_dir, prefix=f".{beat}-", suffix=".mp3", delete=False) as f:
+            plain_dir.mkdir(exist_ok=True)   # a take in progress waits beside the narration, not in the site a deploy uploads
+            with tempfile.NamedTemporaryFile(dir=plain_dir, prefix=f".{beat}-", suffix=".mp3", delete=False) as f:
                 tmp = Path(f.name)
         clip = tmp or mp3
         try:
             if not reusable:
                 words = (kokoro_beat(clean, voice, rate, clip) if engine == "kokoro"
-                         else await edge_beat(beat, clean, voice, rate, clip, out_dir, pitch))
+                         else await edge_beat(beat, clean, voice, rate, clip, plain_dir, pitch))
             elif tmp:
                 shutil.copyfile(plain if treated else mp3, clip)   # the take as voiced, without its old treatment
             if tmp and af:   # the words came from the untreated take, so the marks hold if the length does
@@ -429,7 +443,7 @@ async def main(src, out_dir):
             if sub and "-" in voice and voice.split("-")[0].lower() != Path(src).stem.split(".")[-1].lower():
                 entry["forced"] = True
             if tmp:
-                tmp.replace(mp3)
+                shutil.move(tmp, mp3)   # from .tts/ into the site, another disk perhaps
                 print(f"{beat}: synthesized{' and treated' if af else ''}" if not reusable else
                       f"{beat}: {'treated' if af else 'treatment taken off'}, no new request (level it again if it was levelled)")
             # Edge has returned clips that stop a sentence early: the last spoken word should end the text

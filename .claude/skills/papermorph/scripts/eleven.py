@@ -51,7 +51,8 @@ A speaker may also have "af" beside its "voice": an ffmpeg audio filter (a filte
 each of its clips after the tempo and the pauses and before the levelling, a pitch or a robot voice. It belongs to
 the take (takes.json records it), so a rerun never treats a clip twice and a changed filter treats the cached take
 again for free; the words are aligned on the untreated clip, kept as .eleven/<beat>.untreated.mp3, and a filter that
-changes the length by more than 0.06 s is named.
+changes the length by more than 0.06 s is named, and one that only trims the silence after the last word
+is said to leave the marks alone.
 
 --tempo K (or "tempo": K in the narration file, which a rerun then keeps without the flag) speeds every clip up
 (1.1: a tenth faster) or slows it, pitch kept (ffmpeg atempo, 0.5 to 2), before the pauses, the levelling and the
@@ -164,11 +165,15 @@ for beat, raw in spec["beats"].items():
     who = raw.get("speaker") if isinstance(raw, dict) else None
     if who is not None and who not in spec.get("voices", {}):
         sys.exit(f"{beat}: speaker {who!r} is not under the narration file's \"voices\"")
-    voice = spec["voices"][who]["voice"] if who is not None else a.voice or spec.get("voice", "george")
+    voice = spec["voices"][who].get("voice") if who is not None else a.voice or spec.get("voice", "george")
+    if not voice: sys.exit(f"{beat}: its speaker {who!r} has no \"voice\" under the narration file's \"voices\"")
     af = spec["voices"][who].get("af") if who is not None else None   # the speaker's own treatment, an ffmpeg filter
     sub = raw.get("sub") if isinstance(raw, dict) else None   # a foreign line's subtitle, its one cue
     raw = raw["text"] if isinstance(raw, dict) else raw
-    clean, marks, shown = split_marks(raw)   # clean keeps audio tags: they go to the voice; shown: {{shown|spoken}}
+    try:
+        clean, marks, shown = split_marks(raw)   # clean keeps audio tags: they go to the voice; shown: {{shown|spoken}}
+    except ValueError as e:
+        sys.exit(f"{beat}: {e}")
     cached = cache / f"{beat}.{hashlib.sha1(f'{model}|{voice}|{clean}'.encode()).hexdigest()[:12]}.mp3"
     fresh = beat in only if only else not cached.exists()   # --only takes its beats again, cached or not
     beats.append((beat, voice, sub, clean, marks, shown, cached, fresh, af))
