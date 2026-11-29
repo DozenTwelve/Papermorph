@@ -183,7 +183,8 @@ async def main(a):
         missing(pg, errs.append)   # a picture the server lacks would leave a hole in the video: named, and the run stops
         await pg.goto(base + f'?{QUERY}beat=0&t=0'); await pg.wait_for_timeout(500)
         if errs:
-            sys.exit(f'page errors: {errs}')
+            sys.exit('at load:\n  ' + '\n  '.join(dict.fromkeys(errs)) + ('\n  a missing file would leave a hole in the video: copy it '
+                     'into site/ or fix its path' if any(e.startswith('missing file') for e in errs) else ''))
         if clash := await pg.evaluate(CLASH_JS):
             print('warning: the page declares sound globals of its own, which the engine does not play and the video leaves out:\n  '
                   + '\n  '.join(clash) + '\n  move that sound to the engine\'s sfx() and music(), or set window.MUSIC_OFF', flush=True)

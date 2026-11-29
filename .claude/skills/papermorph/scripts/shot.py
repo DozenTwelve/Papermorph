@@ -162,6 +162,6 @@ if __name__ == "__main__":
     ap.add_argument("--name", help="file name (without .webp) for the one --webp still")
     ap.add_argument("--query", default="", help="extra page query, e.g. tags")
     ap.add_argument("--seed", type=int, default=1, help="Math.random's seed, the same on every load (default 1; 0: the browser's own)")
-    a = ap.parse_args()
+    a = ap.parse_intermixed_args()   # moments after the options too, as the examples above write them
     a.url = a.url if a.url.endswith("/") else a.url + "/"
     sys.exit(asyncio.run(main(a)))
