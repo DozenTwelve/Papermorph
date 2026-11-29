@@ -178,7 +178,12 @@ function smoke(parent, x, y, n = 4, every = 3.2) {
 }
 
 // The mouth shape a clip's cues give `t` seconds into it ('X' rest before and after).
-const mouthAt = (clip, t) => { let m = 'X'; if (t < 0) return m; for (const [at, k] of MOUTHS[clip] || []) { if (at > t) break; m = k; } return m; };
+// A clip mouths.py has not run on has no shapes: the puppet would keep its mouth shut, so the console says so once
+const NO_MOUTHS = new Set();
+const mouthAt = (clip, t) => {
+  const cues = typeof MOUTHS !== 'undefined' && MOUTHS[clip];
+  if (!cues && !NO_MOUTHS.has(clip)) { NO_MOUTHS.add(clip); console.error(`mouthAt: no mouth shapes for '${clip}' in MOUTHS (lib/mouths.js): run mouths.py on its clip, or check the name`); }
+  let m = 'X'; if (t < 0) return m; for (const [at, k] of cues || []) { if (at > t) break; m = k; } return m; };
 
 /* ---------- puppets ----------
    A puppet is paper pieces on brass pins, built at its hip (0, 0) facing right, feet near y 166. pose(o, f) sets the
