@@ -13,3 +13,5 @@
 }
    Style overrides go here too. They come before the engine's rules, so make each selector more specific than the
    engine's, e.g. ':root .card.band' for '.card.band'. */
+/* the paper camera's vignette: Gág's pale pages take a light one (paper.js, else .45) */
+:root { --paper-vignette: .2; }

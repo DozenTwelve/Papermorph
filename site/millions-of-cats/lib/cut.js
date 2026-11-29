@@ -13,11 +13,11 @@
      w         width factor (1.2: a kitten grown plump)          tail in the wind swaying from where it stands)
    A hand-jitter of a third of a pixel per frame comes from `f` (pass the frame number), as the paper kit's puppets do.
    pagePos(set, name) gives { x, y } where the piece's anchor stood on its own page, in that set's world px (sets
-   lifted from the same page), so a figure lifted off a set goes back exactly where Gág drew it. */
+   lifted from the same page), so a figure lifted off a set goes back exactly where the book's artist drew it. */
 'use strict';
 const CUT_INK = '#1e1a16';
-// A mouth over a lifted face, for close-ups: where it is (page px) and how wide, per piece. Gág's mouths are tiny
-// lines; when the voice opens the mouth an ink oval opens over the drawn one.
+// A mouth over a lifted face, for close-ups: where it is (page px) and how wide, per piece. A scanned book's mouths are
+// often tiny lines (Wanda Gág's in Millions of Cats); when the voice opens the mouth an ink oval opens over the drawn one.
 window.CUT_FACE = window.CUT_FACE || {};
 const MOUTH_OPEN = { X: 0, A: .15, B: .35, C: .6, D: 1, E: .8, F: .45, G: .3, H: .55, chew: .3 };
 
@@ -86,7 +86,8 @@ function trot(q, ph = 0, rate = 3) {
   return { bob: Math.abs(Math.sin(u)) * 4, rot: Math.sin(u) * 3 };
 }
 
-// The refrain in Gág's own hand lettering (pieces rf-… lifted from page 9, word by word, kept where she lettered them):
+// A refrain in the book's own hand lettering (pieces lifted word by word, kept where they were lettered; Millions of
+// Cats' rf-… came from its page 9):
 // lettering(parent, words, opts) lays the words out as on the page around (x, y) at scale s; show(q, times) pops each
 // word in when its time comes (times: { 'rf-hundreds': t, … }, missing = always shown) with a stamp: a little large
 // for two frames (`big`, 1.1: at 1.25 two words said close together met and read "Catshere"), then still. hideAt:
@@ -131,7 +132,7 @@ function catLife(q, ph = 0, { d = null, L = 30, A = 16, tail = 12, head = 7 } = 
   return { parts, bob, rot };
 }
 
-// Smoke in the book's ink, as Gág draws a pipe's: a cream ribbon with an ink edge and hatch strokes across it,
+// Smoke in the book's ink, as an ink-drawn book draws a pipe's (Gág's in Millions of Cats): a cream ribbon with an ink edge and hatch strokes across it,
 // curling up from (x, y), widening as it climbs, its top breaking into puffs. The curls travel up the ribbon, so it
 // rises all the time. Returns q => … to call each frame. opts: size (px wide at the pipe), rise (px tall), drift (px it
 // leans: + right), curl (px of the side-to-side wave), waves (curls along it), period (s for a curl to climb one wave),

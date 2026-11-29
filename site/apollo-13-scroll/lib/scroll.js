@@ -162,6 +162,26 @@ function chip(str, x, y, { size = 3.6, fill = C.ink, bg = C.paper, align = 'left
 function dot(x, y, r, fill, a = 1) { if (a <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
 function ring(x, y, r, stroke, w, a = 1) { if (a <= 0) return; ctx.globalAlpha = a; ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
 function veil(fill, a) { if (a <= 0) return; toScreen(); ctx.globalAlpha = a; ctx.fillStyle = fill; ctx.fillRect(0, 0, cw, chh); ctx.globalAlpha = 1; }
+// a path through world points [[x, y], …] (a ship's route, a front line): R.at(u) is the point a fraction u of its
+// length along it, R.stroke(V, u0, u1, colour, width, a, dash) draws the stretch from u0 to u1 in view V, so a line that
+// grows as the reader scrolls is R.stroke(V, 0, ramp(P, a, b), …). After Apollo 13's scroll page (its story.js pointAt)
+function polyline(pts) {
+  if (!Array.isArray(pts) || pts.length < 2) { console.error(`scroll.js: polyline() needs two points or more, not ${JSON.stringify(pts)?.slice(0, 60)}`); pts = [[0, 0], [0, 0]]; }
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = cum[cum.length - 1] || 1;
+  const at = u => { const d = clamp(u) * L; let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
+    const t = (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [lerp(pts[i - 1][0], pts[i][0], t), lerp(pts[i - 1][1], pts[i][1], t)]; };
+  const stroke = (V, u0, u1, colour, width, a = 1, dash) => {
+    if (a <= 0 || u1 <= u0) return;
+    ctx.beginPath(); let [x, y] = at(u0); ctx.moveTo(V.sx(x), V.sy(y));
+    for (let i = 0; i < pts.length; i++) { const u = cum[i] / L; if (u > u0 && u < u1) ctx.lineTo(V.sx(pts[i][0]), V.sy(pts[i][1])); }
+    [x, y] = at(u1); ctx.lineTo(V.sx(x), V.sy(y));
+    ctx.globalAlpha = a; ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineCap = 'round'; ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  };
+  return { at, stroke, length: L };
+}
 // a picture covering box (focus fx, fy: the point of the picture kept in view)
 function cover(im, box, a = 1, fx = .5, fy = .5, scale = 1) {
   if (!ready(im) || a <= 0) return;
