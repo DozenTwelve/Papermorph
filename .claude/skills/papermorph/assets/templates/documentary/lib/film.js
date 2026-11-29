@@ -42,8 +42,16 @@ const push = (g, t0, t1, s1 = 1.06, dx = 0, dy = 0) => tw(g, { s: s1, x: g._x + 
 const dissolve = (a, b, t0, dur = 1.2) => { hide(a, t0, dur, lin); show(b, t0, dur, lin); };
 
 // a line drawing traced into strokes (LINES[name] from trace.py): drawn on stroke by stroke over `draw` s, or shown whole
+// a drawing or clip a page has not loaded, or a name its file lacks: an error naming the file, the names it has and the
+// script that writes it, instead of "LINES is not defined" or "reading 'box'"
+function kitEntry(table, what, name, file, script) {
+  const T_ = window[table];
+  if (!T_) throw new Error(`${what}('${name}'): no ${table}: load ../${file} in the chapter (${script} writes it; chapter.html has the line)`);
+  if (!T_[name]) throw new Error(`${what}: no '${name}' in ${table} (${file}: ${Object.keys(T_).join(', ') || 'empty'}); ${script} adds it`);
+  return T_[name];
+}
 function traced(p, name, { x = 800, y = 450, h = 600, at = 0, draw: dd = 0, o = 1, flip = false } = {}) {
-  const L = LINES[name], [x0, y0, x1, y1] = L.box, k = h / (y1 - y0);
+  const L = kitEntry('LINES', 'traced', name, 'lib/lines.js', 'trace.py'), [x0, y0, x1, y1] = L.box, k = h / (y1 - y0);
   const g = G(p, { x, y, o: dd ? 1 : 0 });
   const inner = mk('g', { transform: `scale(${flip ? -k : k},${k}) translate(${-(x0 + x1) / 2},${-(y0 + y1) / 2})` }, g);
   const total = L.l.reduce((a, b) => a + b, 0);
@@ -60,10 +68,12 @@ function traced(p, name, { x = 800, y = 450, h = 600, at = 0, draw: dd = 0, o = 
 const CTX = document.createElement('canvas').getContext('2d');
 const wid = (str, size, font, style = '', weight = 400) => { CTX.font = `${style} ${weight} ${size}px ${font}`; return CTX.measureText(str).width; };
 
-// big condensed word(s)
-function key(p, str, x, y, t0, { size = 96, fill = CREAM, anchor = 'middle', from = 24, o = 1 } = {}) {
-  const e = T(p, str.toUpperCase(), { x, y: y + from, size, fill, font: KEY, weight: 600, anchor, o: 0 });
+// big condensed word(s). One wider than maxW (the frame less 80 px a side) is set smaller to fit, as the shorts kit's
+// word() is; one still past the frame's edge where it stands shows in check.py
+function key(p, str, x, y, t0, { size = 96, fill = CREAM, anchor = 'middle', from = 24, o = 1, maxW = SW - 160 } = {}) {
   const ls = isRTL(str) ? 0 : .02;   // Arabic letters join: no spacing between them
+  size = Math.min(size, size * maxW / (wid(str.toUpperCase(), size, KEY, '', 600) * (1 + ls)));
+  const e = T(p, str.toUpperCase(), { x, y: y + from, size, fill, font: KEY, weight: 600, anchor, o: 0 });
   e.setAttribute('letter-spacing', `${ls}em`);
   e._w = wid(str.toUpperCase(), size, KEY, '', 600) * (1 + ls);
   tw(e, { y, o }, t0, .55, out);
@@ -197,7 +207,7 @@ function closeups(p, g, name, shots, m, tBack, home, { ground = false } = {}) {
 // a generated clip as cream-line frames on one sprite sheet (frames.py), played on the beat clock from t0:
 // the frame is a pure function of the time, so pausing, seeking and the export all show the same picture
 function anim(p, name, { x = 800, y = 450, size = 600, at = 0, t0 = at, D, o = 1 } = {}) {
-  const F = FRAMES[name], rows = Math.ceil(F.n / F.cols);
+  const F = kitEntry('FRAMES', 'anim', name, 'img/frames.js', 'frames.py'), rows = Math.ceil(F.n / F.cols);
   const g = G(p, { x, y, o: 0 });
   const v = mk('svg', { x: -size / 2, y: -size / 2, width: size, height: size, viewBox: `0 0 ${F.fw} ${F.fh}` }, g);
   mk('image', { href: `../img/${name}-sheet.webp`, width: F.cols * F.fw, height: rows * F.fh }, v);

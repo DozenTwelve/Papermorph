@@ -483,6 +483,7 @@ const GAITS = {
 };
 function gait(d, kind, L, H) {
   const G = GAITS[kind], out = {}, u0 = d / L;
+  if (!G) throw new Error(`gait: no gait '${kind}' (${Object.keys(GAITS).join(', ')}): add one to GAITS, as walk and trot are`);
   for (const k of ['nf', 'ff', 'nh', 'fh']) {
     const r = u0 + G.phase[k] - Math.floor(u0 + G.phase[k]), b = G.beta, s = L * b;
     if (r < b) out[k] = [s / 2 - s * (r / b), 0];
@@ -530,7 +531,9 @@ function beast(parent, svg, geo, rest) {
       if (P.brow) tf(P.brow, `rotate(${(o.brow * 14).toFixed(1)},${geo.eye[0]},${geo.eye[1] - 12}) translate(0,${(-4 * Math.max(0, o.brow)).toFixed(1)})`);
       for (const k of toggles) vis(P[k], !!o[k]);
     },
-    at(name) { const m = P[name] || P['at_' + name]; const M = g.parentNode.getCTM().inverse().multiply(m.getCTM()); return [M.e, M.f]; },
+    at(name) { const m = P[name] || P['at_' + name];
+      if (!m) throw new Error(`beast.at: no piece or point '${name}' (${Object.keys(P).map(k => k.replace(/^at_/, '')).join(', ')})`);
+      const M = g.parentNode.getCTM().inverse().multiply(m.getCTM()); return [M.e, M.f]; },
   };
 }
 

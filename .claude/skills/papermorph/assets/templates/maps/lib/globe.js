@@ -24,7 +24,10 @@ const vec = (lon, lat, r = 1) => new THREE.Vector3(
   r * Math.cos(lat * DEG) * Math.cos(lon * DEG), r * Math.sin(lat * DEG), -r * Math.cos(lat * DEG) * Math.sin(lon * DEG));
 
 const loader = new THREE.TextureLoader();
-const night = loader.load(new URL('../img/night.webp', import.meta.url).href, () => window.GLOBE_READY = true, undefined,
+// the texture's upload and the shaders' compile, paid as the page loads: left to the first render, they stalled the
+// frame the globe first appears in by 250-350 ms (any film whose globe is not its first shot)
+const warm = () => { renderer.initTexture(night); renderer.compile(scene, cam); window.GLOBE_READY = true; };
+const night = loader.load(new URL('../img/night.webp', import.meta.url).href, warm, undefined,
   () => { console.error('globe.js: no ../img/night.webp (geo.py --globe makes it)'); window.GLOBE_READY = true; });
 night.colorSpace = THREE.SRGBColorSpace;
 night.anisotropy = renderer.capabilities.getMaxAnisotropy();

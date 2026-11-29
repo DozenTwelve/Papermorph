@@ -97,6 +97,8 @@ def keep_or_copy(src: Path, dst: Path) -> bool:
         print(f'kept {dst} (already there): the kit\'s {src.name} was not copied over it', file=sys.stderr)
         return False
     copy(src, dst)
+    if dst.name == 'style.json':   # the kit's slug is an example's (madness, jokes): this book's is its folder's name
+        dst.write_text(re.sub(r'("slug":\s*)"[^"]*"', lambda m: f'{m[1]}"{dst.parent.name}"', dst.read_text(encoding='utf-8'), count=1), encoding='utf-8')
     return True
 
 
@@ -171,6 +173,7 @@ def start(a, root, ch, site, work, content):
         (site / 'img' / 'puppets' / 'baked.js').write_text('window.BAKED = {};\n')   # until bake_puppets.py runs
     else:
         (work / 'art' / ('found' if a.kind == 'documentary' else '')).mkdir(parents=True, exist_ok=True)
+        (work / 'music').mkdir(exist_ok=True)   # the recordings and their music/SOURCES.tsv (films.md, The folder)
         kit = DK if a.kind == 'documentary' else SK
         copy(kit / 'lib', site / 'lib')   # over engine.py's lib/, its book.css replacing the default
         if a.kind == 'shorts':
@@ -232,7 +235,7 @@ def start(a, root, ch, site, work, content):
         print(f'  uv run --with pillow python3 {S}/geo.py {q(site / "img")} --globe {q(site / "lib")}')
     print(f'  python3 {S}/serve.py 8765 site   # then open http://localhost:8765/{a.book}/{ch}/')
     if a.kind in ('picture', 'documentary'):   # the series page's header picture: no step makes it on its own
-        print(f'  later, the series page\'s img/cover.webp (hidden until it exists): uv run --with playwright --with pillow '
+        print(f'  later, the series page\'s img/cover.webp (its <img> is commented out until it exists): uv run --with playwright --with pillow '
               f'python {S}/shot.py {ch} --out {q(work / "review" / "stills")} BEAT:SECONDS --webp 1400 --name cover '
               f'--url http://localhost:8765/{a.book}/, copied to {q(site / "img")}/')
 

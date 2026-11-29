@@ -14,8 +14,9 @@
      litFill: MAP_COL.hot               the fill of lit and region: a colour, or (key, t) => colour to mix several or to
                                         turn them on the story's turn (t => mix(MAP_COL.hot, MAP_COL.dim, ramp01(t, 4, 5)))
      region(name, t, iso) -> 0..1       a region lit ('Hubei', 'Lombardia': geo.py --regions CHN,ITA:region)
-                                        names as geo.py prints them ('North Holland', not 'Noord-Holland'); one not
-                                        in the data lights nothing, silently
+                                        names as geo.py prints them ('North Holland', not 'Noord-Holland'). A lit,
+                                        region or hatch that lights nothing at any time of the beat is a console
+                                        error naming the keys the data has, as is a regions entry not in it
      regions: true | ['CHN']            draw the borders of every region in the data (true) or of these countries'
      hatch(key, t) -> 0..1              ink hatching over a country (iso) or a region (name): an order, a lockdown, what
                                         is not the colour of the film's subject
@@ -218,6 +219,20 @@ const { paperMap, mapBand, globeShot, loadGlobe, mapXY, mapKeys, mapRings, mapCi
     }
     const rkeys = regions === true ? Object.keys(geo.regions) : regions || [];
     const regionSets = Object.entries(geo.regions).flatMap(([c, R]) => Object.entries(R).map(([n, rs]) => ({ c, n, rs })));
+    const rlost = rkeys.filter(c => !geo.regions[c]);
+    if (rlost.length) console.error(`paperMap: regions ${rlost.join(', ')} not in geo-lite.js, which has regions of ${Object.keys(geo.regions).join(', ') || 'no country (geo.py --regions)'}`);
+    // a name misspelt in lit, region or hatch lights nothing and says nothing: try each over the beat, and name the keys
+    // when none of them is ever lit
+    const nothing = (f, names, what) => {
+      const span = isFinite(D) && D > 0 ? D : 10;
+      for (let i = 0; i <= 24; i++) { const t = span * i / 24; if (names.some(([n, c]) => f(n, t, c) > 0)) return; }
+      const ns = names.map(([n]) => n);
+      console.error(`paperMap: ${what} lights nothing in ${span.toFixed(1)} s: its keys are ${ns.slice(0, 40).join(', ')}${ns.length > 40 ? ` … (${ns.length})` : ''}`);
+    };
+    const isos = [...new Set([...Object.keys(geo.lod[0]), ...Object.keys(geo.lod[1])])].map(c => [c]);
+    if (typeof lit === 'function') nothing(lit, isos, 'lit');
+    if (typeof region === 'function') nothing(region, regionSets.map(R => [R.n, R.c]), 'region');
+    if (typeof hatch === 'function') nothing(hatch, [...isos, ...regionSets.map(R => [R.n])], 'hatch');
     const AREAS = areas.map(([shape, at, style = {}]) => {
       const rs = typeof shape === 'string'
         ? (shape.includes('/') ? geo.regions[shape.split('/')[0]]?.[shape.split('/')[1]] : geo.lod[1][shape] || geo.lod[0][shape]) : pack(shape);
