@@ -33,7 +33,7 @@ const PAPER_DEFS = `<defs>
 document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${PAPER_DEFS}</svg>`);
 // The exposure flicker is an HTML layer over the stage: changing it every frame inside the SVG would repaint the whole picture.
 const FLICKER = document.getElementById('stage').insertAdjacentElement('afterend', Object.assign(document.createElement('div'),
-  { style: 'position:absolute;left:0;top:0;width:1600px;height:900px;background:#000;opacity:0;pointer-events:none;will-change:opacity' }));
+  { style: `position:absolute;left:0;top:0;width:${SW}px;height:${SH}px;background:#000;opacity:0;pointer-events:none;will-change:opacity` }));
 
 // Seeded noise in [-1, 1]: the same frame always gets the same jitter.
 function jit(f, k) { let h = Math.imul(f * 374761393 + k * 668265263, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 2147483648 - 1; }
@@ -57,7 +57,7 @@ function stopClock(D, draw) { let last = null; clockRun(t => { const f = Math.fl
    front hides whoever is inside). stages: [layer names] adds a plane after each of those layers too, cam.stageAt[name],
    for things that stand further back: ducks on a pond in front of its water, a grandmother at the window of a house
    layer drawn over cam.stage. cam.onPlane(name, sx, sy) is where to put a thing on the plane of layer `name` so that
-   it shows at screen point (sx, sy) of the 1600 × 900 frame the last apply() drew: the sun or a far bird on
+   it shows at screen point (sx, sy) of the frame (SW × SH: 1600 × 900, or 900 × 1600 upright) the last apply() drew: the sun or a far bird on
    stages: ['clouds'], kept at one spot of the sky while the camera pans (pose it after cam.apply each frame). */
 function paperCam(p, setName, v0 = {}, { after = null, stages = [] } = {}) {
   const root = mk('g', {}, p), view = mk('g', {}, root), world = mk('g', {}, view), layers = [], ops = [], softs = [], shakes = [];
@@ -77,9 +77,9 @@ function paperCam(p, setName, v0 = {}, { after = null, stages = [] } = {}) {
     if (L.name === after) layers.push({ g: stage = mk('g', {}, world), k: 1 });
   }
   if (!stage) layers.push({ g: stage = mk('g', {}, world), k: 1 });   // an unknown `after` (warned above): in front of everything
-  mk('rect', { width: 1600, height: 900, fill: 'url(#vignette)', 'pointer-events': 'none' }, root);   // a tap goes through to the picture
+  mk('rect', { width: SW, height: SH, fill: 'url(#vignette)', 'pointer-events': 'none' }, root);   // a tap goes through to the picture
   // Parallax is measured from the set's own framing (base), wherever the beat's first view is.
-  const base = { x: 800, y: 450, z: 1 }, start = { ...base, ...v0 };
+  const base = { x: SW / 2, y: SH / 2, z: 1 }, start = { ...base, ...v0 };   // the frame's centre, either way up
   let shown = start;   // the view the last apply() drew
   let drawn = null;   // the last apply()'s time and pan, so a layer moved after it is placed for the same frame
   const place = L => { const { q, dx, dy } = drawn;
@@ -108,7 +108,7 @@ function paperCam(p, setName, v0 = {}, { after = null, stages = [] } = {}) {
     onPlane(name, sx, sy) {
       const L = layers.find(L => L.name === name), s = shown;
       if (!L) { console.warn(`paperCam.onPlane: set '${setName}' has no layer '${name}'`); return { x: sx, y: sy }; }
-      return { x: (sx - 800) / s.z + s.x - (1 - L.k) * (s.x - base.x), y: (sy - 450) / s.z + s.y - (1 - L.k) * (s.y - base.y) };
+      return { x: (sx - SW / 2) / s.z + s.x - (1 - L.k) * (s.x - base.x), y: (sy - SH / 2) / s.z + s.y - (1 - L.k) * (s.y - base.y) };
     },
     soft(t0, on) { softs.push([t0, on]); softs.sort((a, b) => a[0] - b[0]); return cam; },
     shake(t0, dur, amp = 10) { shakes.push([t0, dur, amp]); return cam; },
@@ -116,7 +116,7 @@ function paperCam(p, setName, v0 = {}, { after = null, stages = [] } = {}) {
       const s = shown = at(camQ);
       let sx = 0, sy = 0;
       for (const [t0, d, amp] of shakes) if (camQ >= t0 && camQ < t0 + d) { sx += jit(f, 91) * amp; sy += jit(f, 92) * amp; }
-      tf(view, `translate(${800 + sx} ${450 + sy}) scale(${s.z}) translate(${-s.x} ${-s.y})`);   // tf skips an unchanged value (a repaint in Firefox)
+      tf(view, `translate(${SW / 2 + sx} ${SH / 2 + sy}) scale(${s.z}) translate(${-s.x} ${-s.y})`);   // tf skips an unchanged value (a repaint in Firefox)
       drawn = { q, dx: s.x - base.x, dy: s.y - base.y };
       let soft = false; for (const [t0, on] of softs) if (camQ >= t0) soft = on;
       for (const L of layers) {
@@ -149,7 +149,7 @@ function coverage(cam, shots, { cast = {}, wideOnly = [], overlays = {}, D = Inf
     if (s.t >= D) console.warn(`coverage: the ${s.kind} shot at ${s.t.toFixed(2)} s is at or past the beat's end (D ${D.toFixed(2)}, pre included): it never shows`);
     if (framed(s.kind) && !cast[s.who]) console.warn(`coverage: a ${s.kind} of '${s.who}', who is not in the cast (${Object.keys(cast).join(', ') || 'none given'})`);
     if (s.kind !== 'wide' && !framed(s.kind) && !overlays[s.kind]) console.warn(`coverage: no overlay '${s.kind}' (${Object.keys(overlays).join(', ') || 'none given'})`);
-    if (s.kind === 'wide' || s.view) { cam.cut(s.view || { x: 800, y: 450, z: 1 }, s.t); cam.soft(s.t, s.kind === 'wide' ? false : 'all'); }
+    if (s.kind === 'wide' || s.view) { cam.cut(s.view || { x: SW / 2, y: SH / 2, z: 1 }, s.t); cam.soft(s.t, s.kind === 'wide' ? false : 'all'); }
   }
   let last = null;
   return q => {
@@ -280,8 +280,8 @@ function iris(p, t0, dur, cx, cy) {
   return q => {
     const u = (q - t0) / dur; vis(e, u > 0);
     if (u <= 0) return;
-    const r = Math.max(0, 1900 * (1 - ease(Math.min(1, u))));
-    e.setAttribute('d', `M-50,-50 H1650 V950 H-50 Z M${cx - r},${cy} a${r},${r} 0 1 0 ${2 * r},0 a${r},${r} 0 1 0 ${-2 * r},0 Z`);
+    const r = Math.max(0, Math.hypot(SW, SH) * (1 - ease(Math.min(1, u))));
+    e.setAttribute('d', `M-50,-50 H${SW + 50} V${SH + 50} H-50 Z M${cx - r},${cy} a${r},${r} 0 1 0 ${2 * r},0 a${r},${r} 0 1 0 ${-2 * r},0 Z`);
   };
 }
 // A scene change: a tree trunk (or any dark foreground, redraw it) passing close in front of the camera, right to left: 'in' ends with the frame covered (a scene
@@ -291,19 +291,19 @@ function trunkWipe(p, t0, dur, mode = 'in') {
   g.innerHTML = `<g filter="url(#paper)"><path d="M0,-40 C40,200 -30,600 20,940 L2100,940 L2100,-40 Z" fill="#5a3b24"/>
     ${[160, 420, 700, 980, 1300, 1600].map((x, i) => `<path d="M${x},-40 C${x + 30},${200 + i * 40} ${x - 40},${560 - i * 30} ${x + 10},940" stroke="#46301d" stroke-width="${10 + (i % 3) * 5}" fill="none"/>`).join('')}</g>`;
   bakeAll(g);
-  const [a, b] = mode === 'in' ? [1650, -200] : [-200, -2150];
-  return q => { const u = Math.min(1, Math.max(0, (q - t0) / dur)); vis(g, mode === 'in' ? u > 0 : u < 1); tf(g, `translate(${(a + (b - a) * ease(u)).toFixed(0)},0)`); };
+  const k = SH / 900, [a, b] = mode === 'in' ? [SW + 50, -200] : [-200, -(2100 * k + 50)];   // drawn for 900 tall: scaled to the frame
+  return q => { const u = Math.min(1, Math.max(0, (q - t0) / dur)); vis(g, mode === 'in' ? u > 0 : u < 1); tf(g, `translate(${(a + (b - a) * ease(u)).toFixed(0)},0) scale(${k})`); };
 }
 // The title card at the end: a paper label that drops in on its pin, as wide as its words. The words default to the
 // player's "The End" in the page's language (<html lang>); give your own in the book's language. { x, y } is the card's
 // centre (default the frame's centre), size the letters' height in px (a title too long for the frame gets smaller
 // letters). Arabic words are set upright in a Naskh book face, and Chinese, Japanese and Korean words upright too (those
 // scripts have no italic). Put it where it covers nothing the last shot needs (a score, a face).
-function endCard(p, t0, words = translate('theEnd'), { x = 800, y = 450, size = 78 } = {}) {
+function endCard(p, t0, words = translate('theEnd'), { x = SW / 2, y = SH / 2, size = 78 } = {}) {
   const rtl = isRTL(words), face = rtl ? '"Noto Naskh Arabic", "Traditional Arabic", Georgia, serif' : 'Georgia, serif';
   const slant = rtl || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(words) ? '' : 'italic';
   const c = document.createElement('canvas').getContext('2d'), wide = s => (c.font = `${slant} ${s}px ${face}`, c.measureText(words).width + 2.2 * s);
-  if (wide(size) > 1500) size = Math.floor(size * 1500 / wide(size));
+  if (wide(size) > SW - 100) size = Math.floor(size * (SW - 100) / wide(size));
   const w = Math.max(480, Math.ceil(wide(size))), h = Math.round(size * 3.08), L = Math.round(x - w / 2), T = Math.round(y - h / 2);
   const text = String(rtlText(words)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const g = prop(p, `<g filter="url(#paper)"><rect x="${L}" y="${T}" width="${w}" height="${h}" rx="14" fill="#f3e9d2"/><rect x="${L + 20}" y="${T + 20}" width="${w - 40}" height="${h - 40}" rx="8" fill="none" stroke="#c8322f" stroke-width="5"/></g>
