@@ -18,7 +18,7 @@ copies. lib/book.css holds the book's own settings and overrides; it is created 
 overwritten. MathJax (engine/vendor/mathjax) goes only into books that ask for it with --latex; after that, a book
 with lib/mathjax.js keeps it in step like the rest.
 """
-import argparse, filecmp, io, os, shutil, sys, tarfile, tempfile, urllib.request
+import argparse, filecmp, os, shutil, sys, tarfile, tempfile, urllib.request
 from pathlib import Path
 
 DEFAULT = 'DozenTwelve/Papermorph@engine-v2.14'   # follows the latest compatible release
@@ -35,20 +35,25 @@ def fetch(spec: str) -> Path:
         print(f'engine {spec} from the cache {cache}', file=sys.stderr)
         return cache
     url = f'https://codeload.github.com/{repo}/tar.gz/{ref or "main"}'
-    print(f'downloading {url} for its engine/ (the whole repository: can take minutes on a slow line)'
-          + (f'; kept in {cache}' if cache else ''), file=sys.stderr, flush=True)
+    print(f'downloading {url} for its engine/ (read as it arrives and stopped after engine/, which comes before the '
+          'repository\'s large site/; can take a minute on a slow line)' + (f'; kept in {cache}' if cache else ''), file=sys.stderr, flush=True)
+    out, seen = Path(tempfile.mkdtemp(prefix='papermorph-engine-')), False
     try:
-        data = urllib.request.urlopen(url, timeout=60).read()
-    except OSError as e:
+        # streamed, never held whole in memory; a tarball lists a folder's files together, in path order, so the first
+        # path past engine/ ends it
+        with urllib.request.urlopen(url, timeout=60) as r, tarfile.open(fileobj=r, mode='r|gz') as tar:
+            for m in tar:
+                parts = m.name.split('/')
+                inside = len(parts) >= 3 and parts[1] == 'engine'   # <repo>-<ref>/engine/<path>
+                if seen and not inside and len(parts) >= 2 and parts[1] not in ('', 'engine'):
+                    break
+                if m.isfile() and inside:
+                    seen = True
+                    dst = out.joinpath(*parts[2:])
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    dst.write_bytes(tar.extractfile(m).read())
+    except (OSError, tarfile.TarError) as e:
         sys.exit(f'cannot download {url}: {e}')
-    out = Path(tempfile.mkdtemp(prefix='papermorph-engine-'))
-    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-        for m in tar.getmembers():
-            parts = m.name.split('/')
-            if m.isfile() and len(parts) >= 3 and parts[1] == 'engine':   # <repo>-<ref>/engine/<path>
-                dst = out.joinpath(*parts[2:])
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                dst.write_bytes(tar.extractfile(m).read())
     if not (out / 'engine.js').exists():
         sys.exit(f'{spec} has no engine/engine.js')
     if cache:
