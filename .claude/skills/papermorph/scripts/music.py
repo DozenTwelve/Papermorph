@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""A film's one music track: cut a recording to the film's length so its last note lands on the end, and check the bed
-in the voice's pauses.
+"""A film's one music track: cut a recording to the film's length so its last note lands on the end, check the bed
+in the voice's pauses, and check that every line is heard over what plays under it.
 
     uv run --with playwright python music.py cut SRC OUT chNN --url http://localhost:8765/<book>/ [--video] [--rests] [--even] [--lufs -16]
     uv run --with playwright --with numpy python music.py gaps chNN --url http://localhost:8765/<book>/ [--mp4 OUT/chNN.mp4]
+    uv run --with playwright --with numpy python music.py mix chNN --url http://localhost:8765/<book>/
 
 --url is the book, as for the other scripts, with the chapter after it; the chapter's own URL (…/<book>/chNN/) without
 a chapter works too. A page that fails to load stops the script with its first page error.
@@ -27,7 +28,8 @@ it is; --fit [K] then slows it to fit by at most K (default 0.05, five per cent;
                  moves earlier by what was taken out, so the last note still lands on the end
   --af FILTER    an ffmpeg filter on the cut, e.g. a dip in the voice's band (equalizer=f=1800:t=q:w=1.2:g=-4)
   --even         even it out: dynaudnorm, then a gentle compressor, so quiet phrase ends do not leave holes
-  --lift T[:DB]  raise the cut around T s of the film by DB (default 6) dB, easing in and out over about 2 s: a hole
+  --lift T[:DB]  raise the cut around T s by DB (default 6) dB, easing in and out over about 2 s; T is on the cut
+                 recording's own clock, before --at's silence (T s of the film less --at), as gaps' times are: a hole
                  gaps names that --even and --rests leave (a phrase end with no rest); repeat for several
   --lufs L       level the file to L LUFS integrated (default -16) with its true peak under --peak (default -1.5),
                  measured and redone as level.py does; the page's music() gain is relative to this, so say both
@@ -45,6 +47,15 @@ the ending after the last word, marked the same way (a decaying track leaves the
 track runs under every beat, whether it was cut for this film's length: it says "recut" after any change of length. A
 quiet gap where an sfx() plays for half of it or more (a wordless opening on an archival recording, a bed) is named
 as that effect's, not as a hole: the music is meant to be low there.
+
+mix: every caption line against what sounds under it at the levels the page plays them, the music (as gaps builds
+it), the looping effect beds and the one-shot effects, each in dB under the line's voice, and the music and beds
+together. The one fault it flags is a voice that may not be heard: the music and beds together within 4 dB of the line
+(the approved Little Horse's closest lines sit 5 dB clear), or an effect's loudest moment within 6 dB of the line's.
+Where the music and the beds sit inside that is taste (references/core/sound.md gives the reference films' figures),
+so the columns are printed and not judged. A line under 1 s is measured over its first second, its voice by its
+loudest window, so a one-word line is measured on the word, not the quiet after it. Prints the medians, the closest
+line and how much the music rises between the lines; effects due past their beat's end, which never play, are named.
 
 --selftest checks the splice and the in-point on a synthetic recording. Needs ffmpeg.
 """
@@ -365,7 +376,18 @@ def gaps(a):
     return rows, med
 
 
-UNDER_MUSIC, UNDER_BED, UNDER_FX = 10, 15, 6   # dB under the voice: the figures mix checks against
+# The one test is that the voice stays clear: the music and the beds together sit at least CLEAR dB under the line, and
+# an effect's loudest moment at least UNDER_FX under the line's loudest. Where the music and a bed sit inside that is
+# taste (sound.md's starting figures), not a fault: the approved Little Horse runs its river 9 to 15 dB under the voice, and its closest lines (a question
+# over the river) sit 5 dB clear of music and river together and are heard.
+CLEAR, UNDER_FX = 4, 6
+
+
+def unclear(v, vmax, under, fx):
+    """Why a line may not be heard (empty when it is): v the voice while it speaks, vmax its loudest window, under the
+    music and beds together, fx the loudest effect, all momentary LUFS (None: nothing there)."""
+    return [w for w, bad in ((f"the voice not clear: music and beds within {CLEAR} dB of it", under is not None and v - under < CLEAR),
+                             ("an effect as loud as the line", fx is not None and vmax - fx < UNDER_FX)) if bad]
 
 
 def mix(a):
@@ -403,7 +425,7 @@ def mix(a):
     music, how = (bed_track(beats, tracks, levels)[::3] if tracks else (stem(), "no music()"))
     with tempfile.TemporaryDirectory() as d:
         M = {}
-        for name, x in (("voice", voice), ("music", music), ("beds", beds), ("effects", shots)):
+        for name, x in (("voice", voice), ("music", music), ("beds", beds), ("under", music + beds), ("effects", shots)):
             f = pathlib.Path(d) / f"{name}.wav"
             subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(BR), "-ac", "2", "-i", "-", str(f)], input=x.tobytes(), check=True)
             M[name] = [(t, m) for t, m in momentary(f) if not math.isnan(m)]
@@ -411,32 +433,37 @@ def mix(a):
         v = [m for t, m in M[name] if t0 + .4 <= t <= t1 and m > -70]
         return f(v) if v else None
     print(f"film {L:.2f} s, {len(lines)} lines; music {how}. Momentary loudness (400 ms): the voice while it speaks (its windows "
-          "within 10 dB of the line's loudest), the music and beds as their median over the line, an effect as its loudest "
-          "against the line's loudest")
+          "within 10 dB of the line's loudest), the music, the beds and the two together as their median over the line, an "
+          "effect as its loudest against the line's loudest. A line under 1 s is measured over its first second and its voice "
+          "by its loudest window, so a one-word line (\"Yep.\") is measured, not the quiet after it")
     print("voice in LUFS; the other columns in dB against it (-12: 12 dB under the voice), fx against the line's loudest")
-    print(f"{'at':>7}  {'beat':10} {'voice':>6} {'music':>7} {'beds':>7} {'fx':>7}  line")
+    print(f"{'at':>7}  {'beat':10} {'voice':>6} {'music':>7} {'beds':>7} {'both':>7} {'fx':>7}  line")
     rows, flags = [], 0
     for t0, t1, bid, text in lines:
+        short, t1 = t1 - t0 < 1, max(t1, t0 + 1.0)
         vmax = span("voice", t0, t1, max)
         if vmax is None: continue
-        v = span("voice", t0, t1, lambda ms: statistics.median(m for m in ms if m > vmax - 10))   # while it speaks, not its pauses
-        mu, bd, fx = span("music", t0, t1, statistics.median), span("beds", t0, t1, statistics.median), span("effects", t0, t1, max)
-        why = [w for w, bad in (("music close to the voice", mu is not None and v - mu < UNDER_MUSIC),
-                                ("a bed close to the voice", bd is not None and v - bd < UNDER_BED),
-                                ("an effect as loud as the line", fx is not None and vmax - fx < UNDER_FX)) if bad]
+        # while it speaks, not its pauses; a word or two fills no more than a window or two, so its loudest is its level
+        v = vmax if short else span("voice", t0, t1, lambda ms: statistics.median(m for m in ms if m > vmax - 10))
+        mu, bd, un = (span(k, t0, t1, statistics.median) for k in ("music", "beds", "under"))
+        fx = span("effects", t0, t1, max)
+        why = unclear(v, vmax, un, fx)
         flags += bool(why)
         rel = lambda x, ref=v: f"{x - ref:+7.1f}" if x is not None else f"{'-':>7}"
-        print(f"{t0:7.2f}  {bid:10} {v:6.1f} {rel(mu)} {rel(bd)} {rel(fx, vmax)}  {text[:48]}" + (f"  <- {', '.join(why)}" if why else ""))
-        rows.append((v, mu, bd))
+        print(f"{t0:7.2f}  {bid:10} {v:6.1f} {rel(mu)} {rel(bd)} {rel(un)} {rel(fx, vmax)}  {text[:48]}" + (f"  <- {', '.join(why)}" if why else ""))
+        rows.append((v, mu, bd, un))
     med = lambda xs: statistics.median(xs) if xs else None
-    dm, db = med([v - mu for v, mu, _ in rows if mu is not None]), med([v - bd for v, _, bd in rows if bd is not None])
+    dm, db = med([v - mu for v, mu, _, _ in rows if mu is not None]), med([v - bd for v, _, bd, _ in rows if bd is not None])
+    du = min((v - un for v, _, _, un in rows if un is not None), default=None)
     gap_mu = med([m for t, m in M["music"] if m > -70 and not any(a0 <= t <= a1 + .4 for a0, a1, *_ in lines)])
-    line_mu = med([mu for _, mu, _ in rows if mu is not None])
+    line_mu = med([mu for _, mu, _, _ in rows if mu is not None])
     print(f"median: music {dm:.1f} dB under the voice" if dm is not None else "no music under the lines", end="")
     print(f", beds {db:.1f} dB under" if db is not None else "", end="")
+    print(f"; the two together at least {du:.1f} dB under every line" if du is not None else "", end="")
     print(f"; music between the lines {gap_mu - line_mu:+.1f} dB against under them" if gap_mu is not None and line_mu is not None else "")
-    print(f"{flags} lines flagged (music under {UNDER_MUSIC} dB, a bed under {UNDER_BED} dB below the voice, an effect's loudest "
-          f"moment within {UNDER_FX} dB of the line's)")
+    print(f"{flags} lines flagged (the music and beds together less than {CLEAR} dB under the voice, or an effect's loudest "
+          f"moment within {UNDER_FX} dB of the line's): a flagged line may be hard to follow, so listen to it; the rest is "
+          "a matter of taste, where sound.md's figures are where the reference films sit")
     if lost: print(f"effects due past their beat's end, which never play: {', '.join(lost)}")
     return rows
 
@@ -499,6 +526,9 @@ def selftest():
     short = [("a", 5, 0, False, [], False, None, None, [], [fx(4, "long"), fx(6, "late")], [])]   # a one-shot stops with its beat
     assert effect_spans(short, dur=lambda src: 20.0) == [(4, 5, "long")], effect_spans(short, dur=lambda src: 20.0)
     assert played(E, 0, 10.6) == "air-to-ground" and played(E, 14, 3) is None and played(E, 12, 2) == "rain"
+    # mix: a river 9 dB under the voice is taste, not a fault; music and beds within 4 dB of it, or a loud effect, are flagged
+    assert not unclear(-18, -15, -27, None) and not unclear(-18, -15, -23, -22), "a line 5 dB clear is heard"
+    assert unclear(-18, -15, -20, None) and unclear(-18, -15, None, -17) and not unclear(-18, -15, None, None)
     print("music.py selftest passed")
 
 

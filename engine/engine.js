@@ -1842,7 +1842,9 @@ function runBeat(i) {
   if (!secs(end)) throw new Error(`beat ${i} '${b.id}': its end is ${end} (narration ${tm.dur} s, pre ${b.pre}, minDur ${b.minDur}): each must be a number of seconds`);
   return SND.len[i] = end;   // the music places itself by how long each beat really runs
 }
-const HOLD = .6;
+// The hold after every beat, 0.6 s; <html data-hold="0.3"> sets another for a book or a page (a short with a hard limit)
+const HOLD = (h => h >= 0 ? h : (console.warn(`<html data-hold="${document.documentElement.dataset.hold}">: not seconds, so the hold stays 0.6 s`), .6))(
+  parseFloat(document.documentElement.dataset.hold ?? .6));
 // A beat that clears the picture must not leave it empty while the narration has started.
 // If nothing appears before LEAD_MAX, the opening group (every tween that starts within LEAD_GROUP s of the
 // first reveal) moves earlier so it begins at LEAD_AT, just after the old panel has faded. Later steps keep their word timing.
