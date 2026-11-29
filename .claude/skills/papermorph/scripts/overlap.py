@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Arrow/text overlap finder: samples every lesson beat and reports where an arrow runs through text, or text sits on text.
 
-    uv run --with playwright overlap.py ch09 ch10 [--url http://localhost:8765/<book>/] [--step 0.25] [--json OUT.json] [--beat ID]
+    uv run --with playwright overlap.py ch09 ch10 --url http://localhost:8765/<book>/ [--step 0.25] [--json OUT.json] [--beat ID]
 
 An arrow is any path whose last subpath is a three-point head ending where the shaft ends (e.g. `M x y L x2 y2 M … L x2 y2 L …`).
 Points every 3 px along each visible arrow (shaft and head, widened by half the stroke) are tested against the ink
@@ -110,7 +110,7 @@ async def run(pg, base, ch, step, only):
 
 async def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("chapters", nargs="+"); ap.add_argument("--url", default="http://localhost:8765/")
+    ap.add_argument("chapters", nargs="+"); ap.add_argument("--url", required=True, help="the book served over HTTP, e.g. http://localhost:8765/<book>/")
     ap.add_argument("--step", type=float, default=.25); ap.add_argument("--json"); ap.add_argument("--beat", action="append", default=[])
     o = ap.parse_args()
     args, step, jout, only, base = o.chapters, o.step, o.json, set(o.beat), o.url.rstrip("/") + "/"

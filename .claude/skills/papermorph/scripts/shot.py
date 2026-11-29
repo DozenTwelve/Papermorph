@@ -146,7 +146,7 @@ if __name__ == "__main__":
                     help="moments as BEAT:TIME; BEAT is the index in BEATS from 0 (the player shows BEAT+1) or the beat id, "
                          "TIME is seconds, open, mid or end; e.g. 3:end 5:4.5 (default: every beat at open and end)")
     ap.add_argument("--moments", nargs="*", default=[], choices=["mid"], help="extra moments for every beat")
-    ap.add_argument("--url", default="http://localhost:8765/")
+    ap.add_argument("--url", required=True, help="the book served over HTTP, e.g. http://localhost:8765/<book>/")
     ap.add_argument("--out", type=Path, required=True, help="folder for the shots, e.g. books/<book>/review/chNN-shots")
     ap.add_argument("--clean", action="store_true", help="the stage alone, no player UI")
     ap.add_argument("--cuts", nargs="*", metavar="BEAT", help="cut sheet: each beat's last frame beside the next one's first; "

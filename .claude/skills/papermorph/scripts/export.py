@@ -161,6 +161,7 @@ async def open_beat(pg, base, i):
 async def main(a):
     global QUERY, STEP
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    a.url = a.url.rstrip('/') + '/'
     base = f'{a.url}{a.chapter}/index.html'
     answers(base)   # a wrong port or book path stops here with a plain message, not a page error
     async with async_playwright() as p:
@@ -417,7 +418,7 @@ if __name__ == '__main__':
         stream.reconfigure(encoding='utf-8', errors='replace')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('chapter', help='chapter folder under --url, e.g. ch12')
-    ap.add_argument('--url', default='http://localhost:8765/', help='the book served over HTTP, ending in /')
+    ap.add_argument('--url', required=True, help='the book served over HTTP, e.g. http://localhost:8765/<book>/')
     ap.add_argument('--out', default='export', help='output folder')
     ap.add_argument('--fps', type=int, default=30)
     ap.add_argument('--jobs', type=int, default=max(1, min(8, (os.cpu_count() or 2) // 2)),

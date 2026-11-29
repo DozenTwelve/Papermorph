@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Frames of a chapter's beats on contact sheets, rendered from the beat clock: storyboard sheets and motion strips.
 
-    uv run --with playwright --with pillow --with numpy strip.py ch12 OUT [specs ...] [--sheet NAME] [--url URL] [--browser chromium] [--query tags]
+    uv run --with playwright --with pillow --with numpy strip.py ch12 OUT [specs ...] [--sheet NAME] --url URL [--browser chromium] [--query tags]
 
     push:2.3,dir,end    chosen moments of beat 'push': seconds on the beat clock, a narration mark (dir, dir+0.5,
                         s04.ba1 in a joined scene), mid or end of the whole beat
@@ -139,7 +139,7 @@ async def main(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("chapter"); ap.add_argument("out"); ap.add_argument("specs", nargs="+")
-    ap.add_argument("--sheet"); ap.add_argument("--url", default="http://localhost:8765/")
+    ap.add_argument("--sheet"); ap.add_argument("--url", required=True, help="the book served over HTTP, e.g. http://localhost:8765/<book>/")
     ap.add_argument("--browser", default="firefox", choices=["firefox", "chromium"])
     ap.add_argument("--query", default="", help="extra page query, e.g. tags")
     a = ap.parse_args(); a.url = a.url.rstrip("/") + "/"

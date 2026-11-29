@@ -89,6 +89,17 @@ def answers(url):
     try:
         urllib.request.urlopen(url, timeout=10).close()
     except urllib.error.HTTPError as e:
+        # the book answers but not the chapter: a chapter name that is not in the book, not a wrong server
+        parts = url.split("?")[0].removesuffix("index.html").rstrip("/").rsplit("/", 1)
+        if e.code == 404 and len(parts) == 2 and parts[0].count("/") > 2 and _ok(parts[0] + "/"):
+            sys.exit(f"{url} answers 404, though {parts[0]}/ answers: this book has no {parts[1]} (a chapter name is chNN, as its folder)")
         sys.exit(f"{url} answers {e.code}: is the server on that port serving this book's site? (serve.py PORT site)")
     except OSError as e:
         sys.exit(f"{url} does not answer ({getattr(e, 'reason', e)}): start the preview with serve.py PORT site")
+
+
+def _ok(url):
+    try:
+        urllib.request.urlopen(url, timeout=10).close(); return True
+    except OSError:
+        return False

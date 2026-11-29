@@ -58,7 +58,7 @@ async def main(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("chapter", help="chapter folder under --url, e.g. ch03")
-    ap.add_argument("--url", default="http://localhost:8765/")
+    ap.add_argument("--url", required=True, help="the book served over HTTP, e.g. http://localhost:8765/<book>/")
     ap.add_argument("--query", default="", help="extra page query, e.g. tags")
     ap.add_argument("--step", type=float, default=.25, help="seconds between samples (default 0.25)")
     a = ap.parse_args(); a.url = a.url.rstrip("/") + "/"

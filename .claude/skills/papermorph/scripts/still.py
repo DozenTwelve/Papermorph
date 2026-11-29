@@ -24,7 +24,7 @@ from browsers import answers, firefox
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("chapter"); ap.add_argument("beats", nargs="*")
-ap.add_argument("--url", default="http://localhost:8765/")
+ap.add_argument("--url", required=True, help="the book served over HTTP, e.g. http://localhost:8765/<book>/")
 ap.add_argument("--step", type=float, default=1); ap.add_argument("--min", type=float, default=3)
 ap.add_argument("--thr", type=float)
 ap.add_argument("--hold-cam", action="store_true"); ap.add_argument("--tsv")
