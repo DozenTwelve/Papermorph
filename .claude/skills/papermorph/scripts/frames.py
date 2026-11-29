@@ -5,7 +5,8 @@
     ... [--fps 12] [--side 560] [--cols 10] [--ink 243,237,224]
 
 Every frame is scaled to fit side x side with its aspect kept (a 16:9 clip makes 560 x 315 cells), its paper made
-transparent and its lines drawn in --ink, then laid out in rows of --cols. A WebP is at most 16383 px a side, so a sheet
+transparent and its lines drawn in --ink (grey or cream paper first levelled to white, one factor for the whole clip,
+which the run prints, as prep.py does for a drawing), then laid out in rows of --cols. A WebP is at most 16383 px a side, so a sheet
 that would be larger stops the script first, saying how many frames fit. Writes OUT/<name>-sheet.webp (quality 80) and adds <name>: {fw, fh, cols, n, fps} to OUT/frames.js
 (window.FRAMES), which the documentary kit's anim() plays on the beat clock. Needs ffmpeg. Keep clips short: a 5 s
 clip at 12 fps and 560 px is about 4 MB.
@@ -13,7 +14,7 @@ clip at 12 fps and 560 px is about 4 MB.
 import argparse, json, math, pathlib, subprocess
 import numpy as np
 from PIL import Image
-from prep import CREAM, ink, rgb
+from prep import CREAM, PAPER_WHITE, ink, ink_box, level_paper, paper_of, rgb
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("src"); ap.add_argument("name")
@@ -36,9 +37,19 @@ fits(math.ceil(float(info["format"]["duration"]) * a.fps))
 raw = run(["ffmpeg", "-v", "error", "-i", a.src, "-vf", f"fps={a.fps},scale={fw}:{fh}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
 fr = np.frombuffer(raw, np.uint8).reshape(-1, fh, fw, 3)
 n = len(fr); fits(n); rows = -(-n // cols)
+# grey or cream paper (a video model's usual) would be a haze of ink over every cell: as prep.py does for a drawing, it
+# is levelled to white, by one factor for the whole clip (measured on its first frames) so the frames do not flicker
+paper = float(np.median([paper_of(f.max(axis=2))[0] for f in fr[:5]]))
+level = 60 < paper < PAPER_WHITE
+if level and not ink_box(ink(level_paper(fr[0], paper), a.ink)) and fr[0].max(axis=2).std() > 8:
+    print(f"WARNING levelling the paper ({paper:.0f} of 255) to white erased every line, so it was not levelled; "
+          "if the paper shows as a haze, level the clip by hand (ffmpeg's curves or eq filter)")
+    level = False
+elif level:
+    print(f"the paper is grey ({paper:.0f} of 255): every frame levelled to white before its lines were taken; look at the sheet")
 sheet = Image.new("RGBA", (cols * fw, rows * fh), tuple(a.ink) + (0,))
 for i, f in enumerate(fr):
-    sheet.paste(ink(f, a.ink), ((i % cols) * fw, (i // cols) * fh))
+    sheet.paste(ink(level_paper(f, paper) if level else f, a.ink), ((i % cols) * fw, (i // cols) * fh))
 out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 dst = out / f"{a.name}-sheet.webp"; sheet.save(dst, quality=80, method=5)
 jf = out / "frames.js"

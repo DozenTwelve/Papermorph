@@ -67,12 +67,17 @@ def ink_box(rgba):
     return rgba.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
 
 
+def level_paper(im, paper):
+    """The picture with paper of this lightness (0-255) made white: shared with frames.py, which measures a clip's paper once."""
+    return Image.fromarray(np.clip(np.asarray(im, float) * 250 / max(paper, 1), 0, 255).astype("uint8"))
+
+
 def line(src, side, inset=0, colour=CREAM, name=""):
     im = Image.open(src).convert("RGB")
     paper, inside = paper_of(np.asarray(im).max(axis=2))
     rgba = None
     if 60 < paper < PAPER_WHITE:   # grey or tinted paper would come out as a haze of ink over the whole picture (under 60 it is ink)
-        rgba = ink(Image.fromarray(np.clip(np.asarray(im, float) * 250 / max(paper, 1), 0, 255).astype("uint8")), colour)
+        rgba = ink(level_paper(im, paper), colour)
         if ink_box(rgba):
             print(f"{name}: the paper is grey ({paper:.0f} of 255): levelled to white before the lines were taken; "
                   "look at the result, and level the scan by hand if lines faded with it")
