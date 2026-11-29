@@ -51,8 +51,21 @@ def load_font(spec, size, base):
 def default_font(size):
     for path, idx in SYSTEM_FONTS:
         if pathlib.Path(path).exists():
+            said(f'words without a "font": {path}')
             return ImageFont.truetype(path, size, index=idx)
+    said('words without a "font": no system font found, so PIL\'s small default (Latin only): give the manifest a "fonts" entry')
     return ImageFont.load_default()
+
+
+def said(msg, _seen=set()):   # once a run
+    if msg not in _seen: _seen.add(msg); print(msg)
+
+
+def missing_glyphs(font, text):
+    """The letters of text the font draws as its empty box (.notdef): a Chinese sign in Helvetica comes out as boxes."""
+    box = lambda c: (lambda m: (m.size, bytes(m)))(font.getmask(c))
+    tofu = box('\U0010fffd')   # a private-use letter no font has
+    return sorted({c for c in text if not c.isspace() and box(c) == tofu})
 
 
 def words(im, items, ox, oy, fonts, base):
@@ -61,6 +74,9 @@ def words(im, items, ox, oy, fonts, base):
         f = w.get('font')
         spec = fonts.get(f, f) if f else None
         font = load_font(spec, w['size'], base) if spec else default_font(w['size'])
+        if miss := missing_glyphs(font, w['text']):
+            said(f"WARNING {w['text']!r}: its font ({spec or 'the default'}) has no {''.join(miss)!r}, drawn as boxes: give it a "
+                 "font that has them (\"fonts\" in the manifest, e.g. a Noto CJK face for Chinese)")
         d.text((w['x'] - ox, w['y'] - oy), w['text'], fill=w.get('colour', '#ffffff'), font=font, anchor='mm')
 
 
