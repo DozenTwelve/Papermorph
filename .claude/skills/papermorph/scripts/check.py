@@ -12,6 +12,16 @@ Firefox's "downloadable font: download failed ... status=2152398850" (NS_BINDING
 font finished loading; the font loads on the next page, and a rerun is clean). Those marked so print as they come but
 change nothing; a font error with another status is a real missing or broken font.
 
+At those two frames and at the middle of each caption line, with captions on, the stage is also looked over: a text cut by the frame's edge (partly in
+the picture, partly out: a title too wide for its place, a label pushed off) and a path tweened with d (drawn on) that
+was not made to be drawn (no pathLength: put(e, { d }) on it draws nothing, so make it with path(..., { d: 0 })) count
+as errors; a text under the caption (a label in the band captions take) is a warning, since a reader with captions on
+cannot read it (not on a question beat, where the caption moves above the question's card). A text moving through the edge at that moment shows too: open the frame with shot.py and judge it.
+
+Console errors count as errors too, apart from those marked harmless: the kits write a misspelt name (a meme, an icon, a
+clip, a mouth) or a text that cannot fit as a console error naming it, and stand something in, so the page still plays;
+a console warning is for a judgement (a picture drifting to its edge, a credit low in the frame).
+
 Then, from the first browser, each beat's voice length (pre + its clip) against its real length (P.end). A beat runs to
 its last tween plus HOLD (0.6 s), so a tween or a clockRun past D lengthens it silently: the overrun past voice + HOLD
 is printed, and marked when over 1 s (a helper without the beat's D: clockRun(f, 0, { tail: true }) runs to the end
@@ -25,11 +35,41 @@ from browsers import LOAD_FAILED, answers, exe, firefox, missing, not_beats
 HARMLESS = re.compile(r"GPU stall due to ReadPixels|THREE\.WebGLProgram|WEBGL_debug_renderer_info is deprecated"
                       r"|downloadable font: download failed.*status=2152398850")   # NS_BINDING_ABORTED: a seek cut the load off
 HOLD = .6
+# the stage looked over at one frame: [[kind, beat-free message]], kind 'error' or 'warning'
+LOOK = r"""async () => {
+  setCaptions(true, false); if (!P.started) hideCover();
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // ui() puts the frame's caption up
+  const st = document.getElementById('stage'), m = st.getScreenCTM(), k = m.a, out = [], seen = new Set();
+  const F = { l: m.e, t: m.f, r: m.e + SW * k, b: m.f + SH * m.d };
+  const cap = document.getElementById('caption'), C = cap && !cap.hidden && cap.textContent.trim() ? cap.getBoundingClientRect() : null;
+  const shown = e => { let o = 1;
+    for (let n = e; n && n !== st; n = n.parentElement) { const s = getComputedStyle(n);
+      if (s.display === 'none' || s.visibility === 'hidden') return 0; o *= +s.opacity; }
+    return o * +getComputedStyle(e).fillOpacity; };
+  const clipped = e => { for (let n = e; n && n !== st; n = n.parentElement) if (n.hasAttribute('clip-path') || n.hasAttribute('mask')) return true; return false; };
+  const say = (kind, msg) => { if (!seen.has(msg)) { seen.add(msg); out.push([kind, msg]); } };
+  for (const e of st.querySelectorAll('text')) {
+    const str = e.textContent.trim(); if (!str || shown(e) < .5) continue;
+    const b = e.getBoundingClientRect(); if (!b.width) continue;
+    // a line typed word by word (film.js say()) is a group of one-word texts: name the line
+    const up = e.parentElement, line = up && up !== st && up.children.length > 1 && [...up.children].every(c => c.tagName === 'text') ? up.textContent.replace(/\s+/g, ' ').trim() : str;
+    const name = JSON.stringify(line.length > 40 ? line.slice(0, 39) + '…' : line);
+    const inside = b.right > F.l && b.left < F.r && b.bottom > F.t && b.top < F.b;
+    const over = { left: (F.l - b.left) / k, right: (b.right - F.r) / k, top: (F.t - b.top) / k, bottom: (b.bottom - F.b) / k };
+    const [side, px] = Object.entries(over).sort((a, c) => c[1] - a[1])[0];
+    if (inside && px > 2 && !clipped(e)) say('error', `text ${name} runs ${Math.round(px)} px off the ${side} of the frame: set it smaller, shorter or further in`);
+    if (inside && C && !BEATS[P.i].ask && b.right > C.left + 2 && b.left < C.right - 2 && b.bottom > C.top + 2 && b.top < C.bottom - 2)
+      say('warning', `text ${name} is under the caption: with captions on it cannot be read; keep the stage's own words above the caption band (y ${Math.round((C.top - F.t) / k)} here)`);
+  }
+  for (const e of st.querySelectorAll('*')) if (e._st && e._st.d !== undefined && !e.hasAttribute('pathLength') && shown(e) > 0)
+    say('error', `a <${e.tagName}> tweened with d (drawn on) has no pathLength, so it shows whole instead of drawing: make it with path(parent, d, attrs, { d: 0 })`);
+  return out;
+}"""
 
 
 async def chapter(pg, cur, url):
     """[(beat id, voice length, real length)]; page errors and console messages land in cur."""
-    cur.update(beat="(load)", errs=[], cons=[], miss=[])
+    cur.update(beat="(load)", errs=[], cons=[], miss=[], look=[])
     await pg.goto(f"{url}?beat=0&t=0"); await pg.wait_for_timeout(500)
     if msg := await not_beats(pg, url):
         if not cur["errs"]: cur["errs"].append(("(load)", msg))   # else the page stopped at load: its own errors say why
@@ -46,11 +86,20 @@ async def chapter(pg, cur, url):
             end, pre, dur, quiet = await pg.evaluate("[P.end, BEATS[P.i].pre || 0, TIMINGS[BEATS[P.i].id].dur, !!TIMINGS[BEATS[P.i].id].silent]")
         except Exception as e:
             cur["errs"].append((bid, str(e).splitlines()[0])); continue
-        for t in (end / 2, end - .05):
+        # the middle and the last frame, then the middle of each caption line, where the stage is looked over again
+        try:
+            cues = await pg.evaluate("(() => { const b = BEATS[P.i], c = captionCues(b.id).map(c => c[0] + (b.pre || 0)); return c.map((t, k) => (t + (c[k + 1] ?? P.end)) / 2); })()")
+        except Exception:
+            cues = []
+        for t in [end / 2, end - .05] + [c for c in cues if 0 < c < end - .1]:
             try:
                 await pg.evaluate(f"P.t = {t}; evalTo({t})")
             except Exception as e:
-                cur["errs"].append((f"{bid} t={t:.2f}", str(e).splitlines()[0]))
+                cur["errs"].append((f"{bid} t={t:.2f}", str(e).splitlines()[0])); continue
+            try:
+                for kind, msg in await pg.evaluate(LOOK): cur["look"].append((kind, f"{bid} t={t:.2f}", msg))
+            except Exception as e:
+                cur["look"].append(("warning", bid, f"the stage could not be looked over: {str(e).splitlines()[0]}"))
         rows.append((bid + (" (silent)" if quiet else ""), pre + dur, end))
     return rows
 
@@ -84,12 +133,17 @@ async def main(a):
                 errs, miss = summary(cur["errs"]), summary(cur["miss"])
                 cerr = summary((bt, t) for k, bt, t in cur["cons"] if k == "error")
                 warn = summary((bt, t) for k, bt, t in cur["cons"] if k == "warning")
-                print(f"== {name} {ch}: {len(errs)} page errors, {len(miss)} missing files, {len(cerr)} console errors, {len(warn)} console warnings")
+                lerr = summary((bt, t) for k, bt, t in cur["look"] if k == "error")
+                lwarn = summary((bt, t) for k, bt, t in cur["look"] if k == "warning")
+                print(f"== {name} {ch}: {len(errs)} page errors, {len(miss)} missing files, {len(cerr)} console errors, {len(warn)} console warnings, "
+                      f"{len(lerr)} on the stage, {len(lwarn)} under the caption")
                 for e in errs: print("  page error   ", e)
                 for e in miss: print("  missing      ", e)
                 for e in cerr: print("  console error", ("[harmless] " if HARMLESS.search(e) else "") + e)
                 for w in warn: print("  warning      ", ("[harmless] " if HARMLESS.search(w) else "") + w)
-                bad += len(errs) + len(miss)
+                for e in lerr: print("  stage        ", e)
+                for w in lwarn: print("  caption      ", w)
+                bad += len(errs) + len(miss) + len(lerr) + sum(not HARMLESS.search(e) for e in cerr)
             await b.close()
     for ch, rows in lengths.items():
         if not rows: continue
