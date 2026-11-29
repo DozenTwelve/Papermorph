@@ -28,7 +28,8 @@ const PAPER_DEFS = `<defs>
   <g id="mF"><circle r="3.6" fill="#6b1f1f"/></g>
   <g id="mG"><ellipse rx="6.5" ry="2.6" fill="#6b1f1f"/><path d="M-5,-1.5 h10" stroke="#f6efe0" stroke-width="2"/></g>
   <g id="mH"><ellipse rx="6" ry="3.8" fill="#6b1f1f"/><ellipse cy="-1" rx="2.6" ry="1.6" fill="#e07a78"/></g>
-  <radialGradient id="vignette" cx="50%" cy="45%" r="75%"><stop offset="60%" stop-color="#1e0f05" stop-opacity="0"/><stop offset="100%" stop-color="#1e0f05" stop-opacity=".45"/></radialGradient>
+  <!-- the camera's vignette: its corners darkened to --paper-vignette in lib/book.css, else .45 (a pale book: .2) -->
+  <radialGradient id="vignette" cx="50%" cy="45%" r="75%"><stop offset="60%" stop-color="#1e0f05" stop-opacity="0"/><stop offset="100%" stop-color="#1e0f05" stop-opacity="${bookSetting('--paper-vignette') || .45}"/></radialGradient>
 </defs>`;
 document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${PAPER_DEFS}</svg>`);
 // The exposure flicker is an HTML layer over the stage: changing it every frame inside the SVG would repaint the whole picture.
@@ -61,6 +62,7 @@ function stopClock(D, draw) { let last = null; clockRun(t => { const f = Math.fl
    stages: ['clouds'], kept at one spot of the sky while the camera pans (pose it after cam.apply each frame). */
 function paperCam(p, setName, v0 = {}, { after = null, stages = [] } = {}) {
   const root = mk('g', {}, p), view = mk('g', {}, root), world = mk('g', {}, view), layers = [], ops = [], softs = [], shakes = [];
+  if (typeof SETS === 'undefined') throw new Error(`paperCam('${setName}'): no SETS: load ../img/sets/sets.js before paper.js (bake_sets.py writes it; lift.py for a scanned book)`);
   let stage = null; const stageAt = {}, set = SETS[setName];
   if (!set) throw new Error(`paperCam: no set '${setName}' in img/sets/sets.js (${Object.keys(SETS).join(', ')})`);
   after ??= (set.find(L => L.stage) || set.find(L => L.k === 1) || set[set.length - 1]).name;
@@ -206,6 +208,9 @@ const blinking = (q, times) => times.some(b => q >= b && q < b + 2 / FPS);
    Running the paper filter live on every piece costs too much once a close-up enlarges them, so every filtered
    piece is drawn once to a bitmap (at RES px per unit) and replaced by that image. Parts that change (eyes, mouths,
    brows, pieces with data-p) stay live; a filtered live part is baked on its own. Identical pieces share one bitmap. */
+// a piece over 1024 units (a whole backdrop baked as one) gets fewer px per unit: 4096 px a side is as much as a canvas
+// is safely given, and more than the frame shows
+const bakeRes = (w, h) => Math.min(RES, 4096 / Math.max(w, h));
 const RES = 4, bakedReady = new Map(), bakedJobs = new Map(), PAPER_EXTRA = [];   // extra defs (patterns) other files add
 // Pieces baked ahead of time (SKILL/scripts/bake_puppets.py): img/puppets/<hash>.webp, listed in
 // window.BAKED. A piece missing from it (just edited) is baked here in the browser; ?bake ignores the list.
@@ -244,7 +249,7 @@ function bakeAll(root) {
     const file = BAKED[keyHash(key)];
     if (file) { apply(`../img/puppets/${file}`); continue; }
     if (bakedReady.has(key)) { apply(bakedReady.get(key)); continue; }
-    if (!bakedJobs.has(key)) bakedJobs.set(key, rasterize(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * RES}" height="${h * RES}" viewBox="${x} ${y} ${w} ${h}">${PAPER_DEFS}<defs>${PAPER_EXTRA.join('')}</defs>${html}</svg>`, w * RES, h * RES)
+    if (!bakedJobs.has(key)) bakedJobs.set(key, rasterize(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * bakeRes(w, h)}" height="${h * bakeRes(w, h)}" viewBox="${x} ${y} ${w} ${h}">${PAPER_DEFS}<defs>${PAPER_EXTRA.join('')}</defs>${html}</svg>`, w * bakeRes(w, h), h * bakeRes(w, h))
       .then(url => (bakedReady.set(key, url), url)));
     jobs.push(bakedJobs.get(key).then(apply));
   }

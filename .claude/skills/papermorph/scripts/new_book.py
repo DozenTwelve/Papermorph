@@ -216,7 +216,7 @@ def start(a, root, ch, site, work, content):
         print(f'  uv run --with pillow python3 {S}/geo.py {q(site / "img")} --globe {q(site / "lib")}')
     print(f'  python3 {S}/serve.py 8765 site   # then open http://localhost:8765/{a.book}/{ch}/')
     if a.kind in ('picture', 'documentary'):   # the series page's header picture: no step makes it on its own
-        print(f'  later, the series page\'s img/cover.webp (hidden until it exists): uv run --with playwright --with pillow '
+        print(f'  later, the series page\'s img/cover.webp (its <img> is commented out until it exists): uv run --with playwright --with pillow '
               f'python {S}/shot.py {ch} --out {q(work / "review" / "stills")} BEAT:SECONDS --webp 1400 --name cover '
               f'--url http://localhost:8765/{a.book}/, copied to {q(site / "img")}/')
 

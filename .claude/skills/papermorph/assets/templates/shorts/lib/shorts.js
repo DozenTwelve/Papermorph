@@ -212,10 +212,11 @@ function stamp(g, str, x, y, t0, { size = 110, colour = RED, r = -9 } = {}) {
 }
 // a number counting up to n over dur; set smaller when its last value is wider than maxW, as word()
 function counter(g, n, x, y, t0, { size = 90, fill = DARK, anchor = 'middle', dur = 1.1, pre = '', ticks = true, maxW = 660 } = {}) {
-  size = Math.min(size, size * maxW / inkW(pre + Math.round(n).toLocaleString('en-US'), size));
+  const fmt = v => Math.round(v).toLocaleString(document.documentElement.lang || 'en');   // 1,000 / 1.000 / ١٬٠٠٠ as the page's language writes it
+  size = Math.min(size, size * maxW / inkW(pre + fmt(n), size));
   const t = T(g, pre + '0', { x, y, size, fill, font: SANS, weight: 600, anchor, o: 0 });
   show(t, t0, .1, lin);
-  prog(q => { t.textContent = pre + Math.round(n * q).toLocaleString('en-US'); }, t0, dur, out);
+  prog(q => { t.textContent = pre + fmt(n * q); }, t0, dur, out);
   if (ticks) for (let k = 0; k < 6; k++) sfx(BEAT_ID, t0 + k * dur / 6, 'tick', .45);
   return t;
 }

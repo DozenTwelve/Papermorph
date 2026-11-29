@@ -58,10 +58,11 @@
 <body>
 <header class="hero">
   <!-- img/cover.webp is a still no script makes on its own: shot.py chNN ... --webp 1400 --name cover (stories.md, series page),
-       copied to img/. Until it exists the picture hides itself (the console still shows its 404) -->
-  <a class="cover" href="ch01/" tabindex="-1"><img src="img/cover.webp" width="1400" height="788" alt="Describe the cover still." onerror="this.hidden = true"></a>
+       copied to img/. Take the comment marks off the picture once it exists (left on, a missing one is a 404 in the console
+       on every visit); describe it in alt -->
+  <a class="cover" href="ch01/" tabindex="-1"><!-- <img src="img/cover.webp" width="1400" height="788" alt="Describe the cover still."> --></a>
   <div>
-    <a class="back" href="../">← Back to the bookshelf</a>
+    <!-- on a site with a bookshelf one level up: <a class="back" href="../">← Back to the bookshelf</a> -->
     <h1>SERIES TITLE</h1>
     <p class="lede">One sentence: what this is and who it is for.</p>
     <p class="action"><a class="watch" href="ch01/"><svg viewBox="0 0 11 13" aria-hidden="true"><path d="M0 0l11 6.5L0 13z"/></svg>Watch the film</a>
@@ -76,7 +77,8 @@
 </main>
 <script>
 'use strict';
-// One entry per finished episode, in order: its folder, title, a still (16:9) with alt text, and one line.
+// One entry per finished episode, in order: its folder (whose number is the episode's: ch03 is "Episode 3", so a list
+// that leaves one out still numbers the rest right), title, a still (16:9) with alt text, and one line.
 // With one entry the hero is the film (say "Watch the film" and its length there); with more, the list is drawn
 // and the hero's button names the first episode ("Watch episode 1").
 const EPISODES = [
@@ -92,7 +94,7 @@ const seen = e => done.includes(+e.ch.slice(2));
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 if (EPISODES.length > 1) {
   document.getElementById('episodes').innerHTML = EPISODES.map((e, i) => `<li><a href="${e.ch}/"><img src="${esc(e.still)}" alt="${esc(e.alt)}" loading="lazy">
-    <div><small>Episode ${i + 1}, ${e.minutes} minute${e.minutes == 1 ? '' : 's'}</small><b>${esc(e.title)}</b><span>${esc(e.line)}</span>${seen(e) ? '<em class="seen">✓ Watched</em>' : ''}</div></a></li>`).join('');
+    <div><small>Episode ${+e.ch.slice(2)}, ${e.minutes} minute${e.minutes == 1 ? '' : 's'}</small><b>${esc(e.title)}</b><span>${esc(e.line)}</span>${seen(e) ? '<em class="seen">✓ Watched</em>' : ''}</div></a></li>`).join('');
   document.getElementById('list').hidden = false;
 } else if (EPISODES[0] && seen(EPISODES[0])) document.getElementById('seen').hidden = false;
 </script>
