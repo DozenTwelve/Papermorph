@@ -65,6 +65,7 @@ When the sets and puppets are the book's own drawings ([puppets.md](puppets.md#l
 `python3 SKILL/scripts/new_book.py picture <book>` makes it ([core/publish.md](../core/publish.md#start-a-book-folder)): the series page, the kit, `ch01/` with the sample `scene1.js`, `sets.js` in `books/<book>/art/` (and with `--painted`, for a painted look, `painted.json`, [painting.md](painting.md)'s manifest), and an empty `img/puppets/baked.js` that stands in until `bake_puppets.py` has run. Then the sound and the pictures, in this order, with the preview server on 8765:
 
 ```sh
+SKILL=/path/to/papermorph   # this skill's folder (new_book.py prints its next commands with the path filled in)
 BOOK=jokes; A="site/$BOOK/ch01/audio/en"; N="content/$BOOK/ch01/narration.en.json"
 uv run --with edge-tts python "$SKILL/scripts/tts.py" "$N" "$A"
 python3 "$SKILL/scripts/level.py" "$A"/*.mp3

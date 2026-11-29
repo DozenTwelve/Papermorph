@@ -5,6 +5,7 @@
 
 - every relative link and #anchor in SKILL.md, references/ and the repository's own .md files resolves;
 - SKILL.md links every reference file directly, so none is reachable only through another;
+- SKILL.md's frontmatter description fits the Agent Skills limit of 1024 characters (it warns past 950, to leave room);
 - every script in scripts/ is named in SKILL.md, and every script compiles;
 - a flag written next to a script (`level.py --lufs -14`) appears in that script's source;
 - a `scripts/x.py` or `assets/templates/...` path named in the docs exists;
@@ -62,6 +63,13 @@ def links():
 
 def routing():
     text = (SKILL / 'SKILL.md').read_text(encoding='utf-8')
+    m = re.match(r'---\n(?:.*\n)*?description: (.*)\n(?:.*\n)*?---\n', text)
+    if not m:
+        say(SKILL / 'SKILL.md', 'no frontmatter description line (description: ...) between the opening --- lines')
+    elif len(m[1]) > 1024:
+        say(SKILL / 'SKILL.md', f'description is {len(m[1])} characters; the Agent Skills limit is 1024: shorten it')
+    elif len(m[1]) > 950:
+        print(f'warning: SKILL.md description is {len(m[1])} of 1024 characters')
     linked = {(SKILL / t.split('#')[0]).resolve() for t in re.findall(r'\]\((references/[^)#\s]+)', text)}
     for ref in DOCS[1:]:
         if ref.resolve() not in linked:

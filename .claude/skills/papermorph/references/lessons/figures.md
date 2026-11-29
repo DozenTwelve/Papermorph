@@ -14,21 +14,21 @@ Build it when the second chapter needs it, not before: *Linear Algebra*'s `linsy
 
 ## Its shape
 
-One state object and several drawings of it. In `linsys.js` (header, lines 1–7) the state is six numbers, `v = { a00, a01, a10, a11, b0, b1 }`; the equations, the matrix form and the plane are all drawn from it by one `draw()`, so they can never disagree. Every change, whether from the beat, the reader's drag or a typed key, goes through one function (`edit`, published as `set`) that changes `v` and redraws. Each such component returns the same handful of methods, and the book's questions and playground work with any of them:
+One state object and several drawings of it. In `linsys.js` (its header comment) the state is six numbers, `v = { a00, a01, a10, a11, b0, b1 }`; the equations, the matrix form and the plane are all drawn from it by one `draw()`, so they can never disagree. Every change, whether from the beat, the reader's drag or a typed key, goes through one function (`edit`, published as `set`) that changes `v` and redraws. Each such component returns the same handful of methods, and the book's questions and playground work with any of them:
 
 | Method | What it does | In `linsys.js` |
 |---|---|---|
-| `v` | the state | returned at line 365 |
-| `to(values, at, dur, ease)` | move the state on the beat clock (a `prog` tween, [core/engine.md](../core/engine.md)) | line 369 |
-| `set(values)` | change it at once: the reader's action, an answer shown, a question's start | line 418 |
-| `live(on, { only })` | hand it to the reader, or take it back; `only` names the numbers they may change | line 404 |
+| `v` | the state | in the object `linsys()` returns |
+| `to(values, at, dur, ease)` | move the state on the beat clock (a `prog` tween, [core/engine.md](../core/engine.md)) | `to(next, at, …)` |
+| `set(values)` | change it at once: the reader's action, an answer shown, a question's start | `set: edit` |
+| `live(on, { only })` | hand it to the reader, or take it back; `only` names the numbers they may change | `live(on, { only })` |
 | `onChange(f)` | call f after every change (a readout elsewhere, a trail) | after `set` |
 
-The book's `play.js` (line 4) says it in one line: a playground works with any component that has `.live(on)`, `.v` and `.set(values)`.
+The book's `play.js` says it in its header comment: a playground works with any component that has `.live(on)`, `.v` and `.set(values)`.
 
 ## Inside a beat
 
-A beat builds the figure in its `run`, keeps a handle in `S` for its `ask`, and moves it on narration marks. *Linear Algebra* ch02, beat `slide` (around line 370 of `ch02/index.html`) moves a right-hand side while the narration says so, with a dotted trail of the meeting point:
+A beat builds the figure in its `run`, keeps a handle in `S` for its `ask`, and moves it on narration marks. *Linear Algebra* ch02, beat `slide` in `ch02/index.html` moves a right-hand side while the narration says so, with a dotted trail of the meeting point:
 
 ```js
 const sys = S.sys = twoLines(p, [[2, -1], [-1, 2]], [0, 3], { t0: m('sys') - .3 });   // the chapter's wrapper of linsys()
@@ -40,7 +40,7 @@ The figure is the narration's picture while the beat plays: nothing on it respon
 
 ## Inside a question
 
-The next beat, `q3` (line 441), builds the same figure and hands it over in its `ask`. `lsTask` (`linsys.js` line 429) turns the figure into a question type for `quiz` ([questions.md](questions.md): a new type's `build(body, api)`): it calls `sys.live(true, { only })`, and returns `check` (test the state, `api.grade`), `reveal` (set the answer), `lock` (`sys.live(false)`, which the engine calls once the question is answered or shown) and `hint` (the keys, listed under the prompt):
+The next beat, `q3`, builds the same figure and hands it over in its `ask`. `lsTask` (`linsys.js`) turns the figure into a question type for `quiz` ([questions.md](questions.md): a new type's `build(body, api)`): it calls `sys.live(true, { only })`, and returns `check` (test the state, `api.grade`), `reveal` (set the answer), `lock` (`sys.live(false)`, which the engine calls once the question is answered or shown) and `hint` (the keys, listed under the prompt):
 
 ```js
 ['q3', 'Your turn', () => {
@@ -53,7 +53,7 @@ The next beat, `q3` (line 441), builds the same figure and hands it over in its 
 }], done) }],
 ```
 
-`only` matters: a question about right-hand sides that left the reader free to turn the lines would accept an answer that taught nothing. The card sits beside the figure (`CARD`, `cls: 'side'`), never over it. A playground (`playAsk` in `play.js`, line 15) hands over everything instead, with a pen to draw on the board, *Reset numbers* (back to the state the beat built) and *Continue*; it grades nothing.
+`only` matters: a question about right-hand sides that left the reader free to turn the lines would accept an answer that taught nothing. The card sits beside the figure (`CARD`, `cls: 'side'`), never over it. A playground (`playAsk` in `play.js`) hands over everything instead, with a pen to draw on the board, *Reset numbers* (back to the state the beat built) and *Continue*; it grades nothing.
 
 ## State that must reset
 
@@ -61,16 +61,16 @@ The engine replays: a seek or a step back rebuilds the beat from its `run` and r
 
 - **It is built in `run`, from fixed values.** The reader's changes live in the component that `run` made, and the next start of the beat makes a new one from the same values, so stepping back to a question starts it fresh. Never write a reader's change into anything `run` reads (an `S` value used to build the figure, a global).
 - **The beat moves it only with `to()`**, a tween on the beat clock: playing, seeking and `?beat=N&t=S` give the same frame. A figure that animates on its own timer or `requestAnimationFrame` loop shows something different after a seek.
-- **The reader's own view is kept apart from the beat's.** `space3.js` lets the reader turn the 3D view while a question is live or the lesson is paused (lines 357–380); the turn is an offset of its own that the beat's camera never touches, and it eases back to zero when play goes on, so a narration that says "look along x" still sees along x.
-- **It is handed over only in the `ask`**, and taken back by `lock`, so a replayed beat never starts live. A handler that acts later (a timer, an animation end) compares `P.gen`, which every start of a beat changes, as `play.js` does (lines 25 and 59).
+- **The reader's own view is kept apart from the beat's.** `space3.js` lets the reader turn the 3D view while a question is live or the lesson is paused (the section headed `the camera`); the turn is an offset of its own that the beat's camera never touches, and it eases back to zero when play goes on, so a narration that says "look along x" still sees along x.
+- **It is handed over only in the `ask`**, and taken back by `lock`, so a replayed beat never starts live. A handler that acts later (a timer, an animation end) compares `P.gen`, which every start of a beat changes, as `play.js` does (search `P.gen !== gen`).
 
 ## Hands, fingers and keys
 
-- **Every action has a key** ([questions.md](questions.md)). In `linsys.js` the numbers get `tabindex` only while live (`live`, line 404); ↑/↓ change the focused one and Enter checks, and its key handler (line 82) stops the event, so the player's ←/→ do not leave the beat. In `space3.js` the view itself is focusable (line 383) and the arrow keys turn it. The `hint` lists the keys under the prompt.
-- **A drag on a phone must not scroll the page.** Set `touch-action: none` on what the reader can drag, and only while it is live: `vecs.js` does it for its numbers (line 400, "a finger scrubs the number instead of scrolling the page") and its arrow tips (line 410). Use pointer events with `setPointerCapture`, as `linsys.js` does (lines 68 and 244), so a finger that leaves the hit box keeps dragging.
-- **Hit boxes larger than what they show**: a transparent rect around a number, a 24-unit circle under a 10-unit knob (`linsys.js` line 241). On a phone the 1600-wide stage is drawn at a quarter of its size or less, so check what a box measures in CSS pixels there (the engine turns a phone's lesson to full screen across the stage; aim for 40 CSS px).
-- **A drag is not a click.** The stage takes a click as play or pause; a drag that turned the view swallows its click (`space3.js` line 400), or the paused lesson goes on under the reader's hand.
-- **Keep the drag from selecting text** (`userSelect: 'none'` on the figure's holder, `linsys.js` line 17).
+- **Every action has a key** ([questions.md](questions.md)). In `linsys.js` the numbers get `tabindex` only while live (`live`); ↑/↓ change the focused one and Enter checks, and its `keydown` handler stops the event, so the player's ←/→ do not leave the beat. In `space3.js` the view itself is focusable (`orbit`'s `tabindex`) and the arrow keys turn it. The `hint` lists the keys under the prompt.
+- **A drag on a phone must not scroll the page.** Set `touch-action: none` on what the reader can drag, and only while it is live: `vecs.js` does it for its numbers (the comment "a finger scrubs the number instead of scrolling the page") and its arrow tips. Use pointer events with `setPointerCapture`, as `linsys.js` does (its `pointerdown` listeners), so a finger that leaves the hit box keeps dragging.
+- **Hit boxes larger than what they show**: a transparent rect around a number, a 24-unit circle under a 10-unit knob (`r: 24` in `linsys.js`). On a phone the 1600-wide stage is drawn at a quarter of its size or less, so check what a box measures in CSS pixels there (the engine turns a phone's lesson to full screen across the stage; aim for 40 CSS px).
+- **A drag is not a click.** The stage takes a click as play or pause; a drag that turned the view swallows its click (`orbit`'s `click` listener in `space3.js`), or the paused lesson goes on under the reader's hand.
+- **Keep the drag from selecting text** (`userSelect: 'none'` on the figure's holder in `linsys.js`).
 
 ## Testing it
 
