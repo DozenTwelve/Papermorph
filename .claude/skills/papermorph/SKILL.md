@@ -1,17 +1,18 @@
 ---
 name: papermorph
-description: Make or edit animated, narrated, interactive web books from reference PDFs, animated picture books (paper-puppet films) from a story, a joke or a fairy tale, narrated documentaries about a book or an idea, built from public-domain pictures, upright shorts for a phone feed that make one point in under three minutes, scroll stories whose picture changes as the reader scrolls, and maps you explore, where a stretch of history plays year by year and the reader clicks the people and places on it. Use for book planning, storyboards, chapter animation and exercises, narration, and cover and contents pages, including "make the next chapter", "turn this story into a picture book", "make a documentary about this book", "make a short about this for YouTube Shorts", "fix this animation" or "make an interactive map of Europe in the 1920s". Deliver runnable static book files; bookshelf design, bookshelf registration and hosting are separate tasks.
+description: Make or edit animated, narrated, interactive web books from reference PDFs, animated picture books (paper-puppet films) from a story, a joke or a fairy tale, narrated documentaries about a book or an idea, built from public-domain pictures, upright shorts for a phone feed that make one point in under three minutes, scroll stories whose picture changes as the reader scrolls, and maps you explore, where a stretch of history plays year by year and the reader clicks the people and places on it. Use for planning, storyboards, animation, exercises, narration and cover pages, as in "make the next chapter", "turn this story into a picture book", "make a documentary about this book", "make a short about this for YouTube Shorts", "fix this animation" or "make an interactive map of Europe in the 1920s". Deliver runnable static book files; bookshelf design, bookshelf registration and hosting are separate tasks.
 ---
 
 # Papermorph
 
-Papermorph makes three tiers of book on one engine:
+Papermorph makes three tiers of book on one engine, and two pages that run outside it:
 
 - **Lessons**, from a textbook PDF: each chapter is a short animated lesson film where the picture carries the explanation, the narration says it, and quick checks and practice happen inside the picture.
 - **Picture books**, from a story, a joke or a fairy tale: short films of paper puppets in front of sets, drawn in code or painted by an image model, with voices, effects and music.
 - **Films**, from a book, an idea or the user's argument: narrated **documentaries** of found public-domain pictures, words and maps moved in step with the voice, and upright **shorts** for a phone feed that make one point in under three minutes.
+- **Scroll stories** and **pages you explore**: a film's material read at the reader's own pace as the picture changes with the scroll, or a map whose years play and whose people and places the reader clicks. Each is one page with its own player: no beats, no `chNN/`.
 
-All are an SVG stage (1600×900, or 900×1600 for a short) plus a player; **beats** pair narration clips with timed actions. Good means **alive** (things act and change with weight and timing), **composed** (each moment reads as one picture, text beside what it names), **true** (motion, labels and numbers agree at every moment) and **smooth** (it plays without stutter, Firefox included).
+The three tiers are an SVG stage (1600×900, or 900×1600 for a short) plus a player; **beats** pair narration clips with timed actions. Good means **alive** (things act and change with weight and timing), **composed** (each moment reads as one picture, text beside what it names), **true** (motion, labels and numbers agree at every moment) and **smooth** (it plays without stutter, Firefox included).
 
 What the picture should be depends on the book and on the user, so the work starts with a conversation that ends in `style.json`: the user's words, the look they chose, the voices, which model does which step, and later the approved chapters. Every chapter is made against it; how each beat is laid out and choreographed is yours to judge against it and the approved chapters. User requests override defaults. Re-create explanations, examples and drawings; keep source PDFs, page images and extracted text outside the static output folder and out of version control (`.gitignore`: `*.pdf`, `books/*/pages/`). A chapter the Skill made is a first cut: review rounds and the user's viewing come before it is published.
 
@@ -40,7 +41,7 @@ Every tier shares the core:
 | [core/engine.md](references/core/engine.md) | the player and drawing API, timing, camera, performance, traps |
 | [core/clay.md](references/core/clay.md) | optional Blender clay pictures for any tier: plates, sprites, strips, shared props, rendering and checks |
 
-Start with the tier's intake whenever `books/<book>/style.json` does not exist yet; reuse answers and approvals already given.
+Start with the tier's intake until `books/<book>/style.json` holds the user's answers: `new_book.py` copies the template's in partway through intake, so a file whose `words` still read "The user's own words…" means the conversation is not done. Reuse answers and approvals already given.
 
 ## Reference books
 
@@ -48,10 +49,13 @@ The reference books are the bar: levels to reach, not formats to copy. Each is t
 
 | Tier | Books (slug) |
 |---|---|
-| Lessons | tier 1: *Elementary Algebra* (`elementary-algebra`), *Math Notebook* (`math-notebook`); tier 2: *Science* (`science`); a light board with dark ink: `physics-notebook`; Blender clay: *Physics* (`physics-clay/ch09`, with the shared clay kit) |
+| Lessons | tier 1: *Elementary Algebra* (`elementary-algebra`), *Math Notebook* (`math-notebook`); tier 2: *Science* (`science`); figures the reader moves: *Linear Algebra* (`linear-algebra`); a light board with dark ink: `physics-notebook`; Blender clay: *Physics* (`physics-clay/ch09`, with the shared clay kit) |
 | Picture books | *The Little Horse Crosses the River* (`little-horse`) and *Little Red Riding Hood* (`little-red-riding-hood`): all in code, a cast voiced by ElevenLabs, a listen-and-find stop, the newest and the bar; *Joke Collection* (`joke-collection`): painted sets, puppets in code, a series of episodes; *Millions of Cats* (`millions-of-cats`, Wanda Gág, 1928): a scanned book's own pictures lifted into sets and puppets (not on the shelf) |
 | Documentaries | *Madness and Civilization* (`madness`, after Foucault, ten minutes), *The Pandemic* (`pandemic`), *Shooting an Elephant* (`shooting-an-elephant`, one the reader acts in) |
 | Shorts | the *Madness and Civilization* shorts (`madness-shorts`; episode 1, *The Ship*, is the worked example), *The Pandemic* shorts (`pandemic-shorts`) |
+| Scroll pages | *The Pandemic*'s scroll story (`pandemic-scroll`, recut from the documentary) |
+| Pages you explore | *Time of the Magicians* (`time-of-the-magicians`, Europe 1919–1929, drawn without the explore kit), *The Map Redrawn* (`meiji`, Japan 1868–1878, the page the explore kit came from) |
+| One source, four shapes | *Apollo 13*, from one Wikipedia article checked against NASA's records: the documentary (`apollo-13`), three shorts (`apollo-13-shorts`), a scroll page (`apollo-13-scroll`) and a page you explore (`apollo-13-explore`) |
 
 *Tulip Mania* (`tulip-mania`) is a test film made from the Skill alone, with no help beyond these files; the files cite what it ran into.
 
@@ -67,6 +71,8 @@ site/<book>/                   the static book (only this is delivered)
   img/                         the book's pictures
   chNN/index.html, audio/<lang>/   a chapter or episode, its beat MP3s and timings.js (films and picture books: audio/sfx/, audio/bgm/)
 ```
+
+A scroll or explore page has no `chNN/`: `site/<book>/index.html` is the page, with its own `lib/` and media ([scroll.md](references/films/scroll.md), [explore.md](references/explore/explore.md)).
 
 `SKILL` means this skill's absolute folder; `<book>` is the book slug, `<lang>` its primary language code. `new_book.py` starts a book of any tier ([core/publish.md](references/core/publish.md#start-a-book-folder)).
 

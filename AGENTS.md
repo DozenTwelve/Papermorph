@@ -19,6 +19,7 @@ The Skill is read by models making books, so what it says has to be true and has
 3. **Tools say what they could not do.** A label pushed off frame, an unknown region name, a global that clashes with the engine: print it and name it. A silent skip looks like success to the agent running the tool.
 4. **Shared files hold only what is shared.** `references/core/` is for every tier, and `references/films/films.md` for both documentaries and shorts. A sentence true of one tier or shape goes in that tier's file.
 5. **Each step can get what it needs from the steps before it, and each target comes with the figure to reach it.** A length comes with a words-per-minute figure; a loudness comes with the level to set.
+6. **What a book tells its readers is checked against the original record, and the Skill says how.** A film, a scroll page or a map states facts in a trusted voice beside a picture that seems to prove them, and the sources a model reaches first are secondary. *Apollo 13* was made from one Wikipedia article; checked against NASA's mission report and transcript, it gave two engine burns' cutoff times as their start and put Lovell's "Houston, we've had a problem" seven seconds late. Where the Skill has a model state facts, it says what counts as the record, how far to check (everything said or shown as fact), what to do when records disagree, and how the check is seen (a facts file the director reads): [films.md, Checking the facts](.claude/skills/papermorph/references/films/films.md#checking-the-facts).
 
 Write Skill guidance as intent, reasons and examples, and give the model ways to see its own output. Avoid lists of bans: they narrow what the model tries, and the owner has turned them down before. Keep each fact in one place and link to it.
 
@@ -26,7 +27,7 @@ Write Skill guidance as intent, reasons and examples, and give the model ways to
 
 CI (`.github/workflows/checks.yml`) runs these on every pull request; run them before you push:
 
-- `python3 .github/scripts/check_skill.py` checks links and anchors, that `SKILL.md` links every reference and names every script, that scripts compile, that flags and paths named in the docs exist, and that every `engine-vX.Y` the Skill names is `engine.py`'s DEFAULT.
+- `python3 .github/scripts/check_skill.py` checks links and anchors, that `SKILL.md` links every reference and names every script, that its description fits 1024 characters, that scripts compile, that flags and paths named in the docs exist, and that every `engine-vX.Y` the Skill names is `engine.py`'s DEFAULT.
 - `python3 .github/scripts/check_site.py` (needs Node) checks that every book's engine copy matches `engine/`, runs `lint.py` on every book, and runs `node --check` on every script, inline page scripts included.
 - `level.py --selftest`, `music.py --selftest` and `sfx.py --selftest` (in `.claude/skills/papermorph/scripts`; ffmpeg, and `uv run --with numpy` for the last two) check the sound tools on synthetic clips.
 - `uv run --with pillow --with numpy python3 .claude/skills/papermorph/scripts/prep.py --selftest` checks that a line drawing on grey paper loses its paper.
