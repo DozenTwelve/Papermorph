@@ -51,6 +51,17 @@ import unicodedata
 from pathlib import Path
 
 
+def _no_ffmpeg(kind, e, tb, prev=sys.excepthook):
+    """Most scripts here import this file: a missing ffmpeg is named in one line, not after a traceback."""
+    if issubclass(kind, FileNotFoundError) and getattr(e, "filename", None) in ("ffmpeg", "ffprobe"):
+        sys.stderr.write(f"{e.filename} is not installed or not on PATH, and this step needs it: install ffmpeg "
+                         "(brew install ffmpeg, apt install ffmpeg, winget install ffmpeg) and run it again\n")
+        return   # the exit status stays 1
+    prev(kind, e, tb)
+
+
+sys.excepthook = _no_ffmpeg
+
 MARK = re.compile(r"\[\[(\w+)\]\]")
 SAY = re.compile(r"\{\{([^|{}]+)\|([^{}]+)\}\}")   # {{shown|spoken}}: the voice reads "spoken", captions show "shown"
 MAX_ATTEMPTS = 5          # requests per beat when Edge returns no audio

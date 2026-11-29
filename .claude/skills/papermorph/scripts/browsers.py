@@ -25,10 +25,10 @@ def _no_browser(kind, e, tb):
         sys.stderr.write(f"Playwright's browser is not installed (no {at}).\nInstall it: {INSTALL}\n"
                          "or set CHROME to an installed Chrome, Chromium, Brave or Edge for the Chromium runs.\n")
         return   # the exit status stays 1, as for any uncaught error
-    sys.__excepthook__(kind, e, tb)
+    _prev(kind, e, tb)
 
 
-sys.excepthook = _no_browser
+_prev, sys.excepthook = sys.excepthook, _no_browser   # chained: tts.py's hook names a missing ffmpeg
 
 ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required"]
 

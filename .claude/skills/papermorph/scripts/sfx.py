@@ -808,8 +808,11 @@ def write_mp3(path, y):
             w.setsampwidth(2)
             w.setframerate(SR)
             w.writeframes(pcm.tobytes())
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-ac", "1", "-ar", str(SR),
-                        "-b:a", "128k", str(path)], check=True)
+        try:
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-ac", "1", "-ar", str(SR),
+                            "-b:a", "128k", str(path)], check=True)
+        except FileNotFoundError:
+            sys.exit("ffmpeg is not installed or not on PATH, and this step needs it: install ffmpeg (brew install ffmpeg, apt install ffmpeg, winget install ffmpeg) and run it again")
 
 
 def load_recipes(path):

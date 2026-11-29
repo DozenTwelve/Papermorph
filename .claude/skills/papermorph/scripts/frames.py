@@ -23,7 +23,10 @@ ap.add_argument("--fps", type=int, default=12); ap.add_argument("--side", type=i
 ap.add_argument("--ink", type=rgb, default=CREAM, help="line colour r,g,b")
 a = ap.parse_args()
 def run(cmd):
-    r = subprocess.run(cmd, capture_output=True)
+    try:
+        r = subprocess.run(cmd, capture_output=True)
+    except FileNotFoundError:
+        raise SystemExit("ffmpeg is not installed or not on PATH, and this step needs it: install ffmpeg (brew install ffmpeg, apt install ffmpeg, winget install ffmpeg) and run it again".replace("ffmpeg is", f"{cmd[0]} is", 1))
     if r.returncode: raise SystemExit(r.stderr.decode(errors="replace").strip() or f"{cmd[0]} failed")
     return r.stdout
 info = json.loads(run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", a.src]))
