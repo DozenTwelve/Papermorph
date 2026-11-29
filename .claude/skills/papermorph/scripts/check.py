@@ -16,7 +16,9 @@ At those two frames and at the middle of each caption line, with captions on, th
 the picture, partly out: a title too wide for its place, a label pushed off) and a path tweened with d (drawn on) that
 was not made to be drawn (no pathLength: put(e, { d }) on it draws nothing, so make it with path(..., { d: 0 })) count
 as errors; a text under the caption (a label in the band captions take) is a warning, since a reader with captions on
-cannot read it (not on a question beat, where the caption moves above the question's card). A text moving through the edge at that moment shows too: open the frame with shot.py and judge it.
+cannot read it (not on a question beat, where the caption moves above the question's card). A text moving through the
+edge (a whip pan, a title sliding in: over 2 px in the next .05 s) is passing and not counted; where it comes to rest is
+looked over at a later frame.
 
 On loading, the player's palette is checked: --chalk on --board and on --page under a contrast of 3 is an error (the
 cover's title and the Play button vanish), and a stylesheet besides book.css that sets part of the palette is named.
@@ -62,7 +64,7 @@ PALETTE = r"""() => {
   return out;
 }"""
 # the stage looked over at one frame: [[kind, beat-free message]], kind 'error' or 'warning'
-LOOK = r"""async () => {
+LOOK = r"""async (t) => {
   setCaptions(true, false); if (!P.started) hideCover();
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // ui() puts the frame's caption up
   const st = document.getElementById('stage'), m = st.getScreenCTM(), k = m.a, out = [], seen = new Set();
@@ -74,6 +76,7 @@ LOOK = r"""async () => {
     return o * +getComputedStyle(e).fillOpacity; };
   const clipped = e => { for (let n = e; n && n !== st; n = n.parentElement) if (n.hasAttribute('clip-path') || n.hasAttribute('mask')) return true; return false; };
   const say = (kind, msg) => { if (!seen.has(msg)) { seen.add(msg); out.push([kind, msg]); } };
+  const cut = [];   // [text, its box, the message]: an error only if the text is still there .05 s later
   for (const e of st.querySelectorAll('text')) {
     const str = e.textContent.trim(); if (!str || shown(e) < .5) continue;
     const b = e.getBoundingClientRect(); if (!b.width) continue;
@@ -83,9 +86,17 @@ LOOK = r"""async () => {
     const inside = b.right > F.l && b.left < F.r && b.bottom > F.t && b.top < F.b;
     const over = { left: (F.l - b.left) / k, right: (b.right - F.r) / k, top: (F.t - b.top) / k, bottom: (b.bottom - F.b) / k };
     const [side, px] = Object.entries(over).sort((a, c) => c[1] - a[1])[0];
-    if (inside && px > 2 && !clipped(e)) say('error', `text ${name} runs ${Math.round(px)} px off the ${side} of the frame: set it smaller, shorter or further in`);
+    if (inside && px > 2 && !clipped(e)) cut.push([e, b, `text ${name} runs ${Math.round(px)} px off the ${side} of the frame: set it smaller, shorter or further in`]);
     if (inside && C && !BEATS[P.i].ask && b.right > C.left + 2 && b.left < C.right - 2 && b.bottom > C.top + 2 && b.top < C.bottom - 2)
       say('warning', `text ${name} is under the caption: with captions on it cannot be read; keep the stage's own words above the caption band (y ${Math.round((C.top - F.t) / k)} here)`);
+  }
+  // a text moving through the edge (a whip pan, a title sliding in) is passing: one that moved over 2 px in .05 s is left;
+  // where it comes to rest is a later frame, looked over in its turn (the frames go forward, so this step costs nothing)
+  if (cut.length) {
+    const t2 = Math.min(t + .05, P.end); P.t = t2; evalTo(t2);
+    const texts = [...st.querySelectorAll('text')];   // found again by their words: a page drawn from strings makes new ones each frame
+    for (const [e, b, msg] of cut) if (texts.some(x => x.textContent === e.textContent && (c => Math.max(Math.abs(c.left - b.left), Math.abs(c.top - b.top), Math.abs(c.width - b.width)) / k <= 2)(x.getBoundingClientRect())))
+      say('error', msg);
   }
   for (const e of st.querySelectorAll('*')) if (e._st && e._st.d !== undefined && !e.hasAttribute('pathLength') && shown(e) > 0)
     say('error', `a <${e.tagName}> tweened with d (drawn on) has no pathLength, so it shows whole instead of drawing: make it with path(parent, d, attrs, { d: 0 })`);
@@ -122,13 +133,13 @@ async def chapter(pg, cur, url):
             cues = await pg.evaluate("(() => { const b = BEATS[P.i], c = captionCues(b.id).map(c => c[0] + (b.pre || 0)); return c.map((t, k) => (t + (c[k + 1] ?? P.end)) / 2); })()")
         except Exception:
             cues = []
-        for t in [end / 2, end - .05] + [c for c in cues if 0 < c < end - .1]:
+        for t in sorted([end / 2, end - .05] + [c for c in cues if 0 < c < end - .1]):   # forward: evalTo cannot go back
             try:
                 await pg.evaluate(f"P.t = {t}; evalTo({t})")
             except Exception as e:
                 cur["errs"].append((f"{bid} t={t:.2f}", str(e).splitlines()[0])); continue
             try:
-                for kind, msg in await pg.evaluate(LOOK): cur["look"].append((kind, f"{bid} t={t:.2f}", msg))
+                for kind, msg in await pg.evaluate(LOOK, t): cur["look"].append((kind, f"{bid} t={t:.2f}", msg))
             except Exception as e:
                 cur["look"].append(("warning", bid, f"the stage could not be looked over: {str(e).splitlines()[0]}"))
         rows.append((bid + (" (silent)" if quiet else ""), pre + dur, end))
