@@ -21,7 +21,8 @@ later; mouths.py moves its cues the same) and end at the first pause of 0.45 s o
 pause inside the sentence, or the clip's silence without word times, never ends one early. With --words, writes NARRATION.words.txt next to the narration (outside the site): each clip's start, its holes and
 every word's heard time in the joined scene clip, which a scene's author times actions against (the beat clock is the
 scene's `pre` plus these). Keep the join command in a script beside the book's notes and rerun it after any change.
-Run after tts.py and mouths.py; needs ffmpeg.
+Last it prints the length on screen the scenes come to at least: each clip plus the hold the engine adds after every beat
+(0.6 s, or the chapter's <html data-hold="S">), before any scene's pre. Run after tts.py and mouths.py; needs ffmpeg.
 """
 import array, json, math, re, subprocess, sys, pathlib, tempfile
 if len(sys.argv) < 3 or sys.argv[1] in ('-h', '--help'):
@@ -152,3 +153,10 @@ if words:   # every word where it is heard in its scene clip
         lines = [x for x in blocks if x.split(' ', 1)[0] in kept] + lines
     wf.write_text('\n'.join(lines) + '\n', encoding='utf-8')
 print({k: (v['dur'], v['parts']) for k, v in out.items()})
+# what the reader sits through: every beat holds its last picture HOLD s after its voice (0.6, or <html data-hold>)
+page = d.parent.parent / 'index.html'
+m = re.search(r'<html[^>]*\sdata-hold="([\d.]+)"', page.read_text(encoding='utf-8')) if page.exists() else None
+hold = float(m.group(1)) if m else .6
+total = sum(v['dur'] for v in scenes.values()) + hold * len(scenes)
+print(f"on screen: at least {total:.1f} s for these {len(scenes)} scenes, each clip plus the {hold:g} s hold after it"
+      f"{' (data-hold)' if m else ''}; each scene's pre and any tween past its voice add to that")

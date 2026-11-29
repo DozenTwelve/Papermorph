@@ -45,9 +45,9 @@ async def main(a):
             prev, seen = {}, {}
             for t in [k * a.step for k in range(int((end - .05) / a.step) + 1)] + [end - .05]:
                 await pg.evaluate(f"P.t = {t}; evalTo({t})")
-                cur = {i: (text, box) for i, text, box in await pg.evaluate(JS, BOX)}
-                for i, (text, box) in cur.items():   # out twice running: still in place, or a number rolling in place
-                    if i in prev and (prev[i][1] == box or prev[i][0] != text): seen.setdefault(i, (round(t, 2), f"{text} {box}"))
+                cur = {k: (text, box) for k, text, box in await pg.evaluate(JS, BOX)}   # k: a word's index, not the beat's i
+                for k, (text, box) in cur.items():   # out twice running: still in place, or a number rolling in place
+                    if k in prev and (prev[k][1] == box or prev[k][0] != text): seen.setdefault(k, (round(t, 2), f"{text} {box}"))
                 prev = cur
             for t, s in seen.values(): print(f"{bid:10s} t={t:5.2f}  {s}"); bad += 1
         await b.close()
@@ -58,7 +58,7 @@ async def main(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("chapter", help="chapter folder under --url, e.g. ch03")
-    ap.add_argument("--url", default="http://localhost:8765/")
+    ap.add_argument("--url", required=True, help="the book served over HTTP, e.g. http://localhost:8765/<book>/")
     ap.add_argument("--query", default="", help="extra page query, e.g. tags")
     ap.add_argument("--step", type=float, default=.25, help="seconds between samples (default 0.25)")
     a = ap.parse_args(); a.url = a.url.rstrip("/") + "/"

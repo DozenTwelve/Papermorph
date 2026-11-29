@@ -146,7 +146,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("chapter", help="chapter folder under --url, e.g. ch01")
     ap.add_argument("--out", type=Path, required=True, help="folder for the log and the frames")
-    ap.add_argument("--url", default="http://localhost:8765/")
+    ap.add_argument("--url", required=True, help="the book served over HTTP, e.g. http://localhost:8765/<book>/")
     ap.add_argument("--rate", type=float, default=1, help="playback speed (the player offers .75, 1, 1.25, 1.5)")
     ap.add_argument("--from", dest="start", default="0", help="first beat, index from 0 or id")
     ap.add_argument("--to", dest="end", help="last beat, index from 0 or id (default: the last)")

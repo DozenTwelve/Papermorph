@@ -74,6 +74,7 @@ def main():
                 print(f'{s["folder"]}: {s["start"]}-{s["end"]}  {s["title"]}')
             return
         todo = [s for s in sections if not a.only or s["folder"] in a.only]
+        kept = made = 0
         for s in todo:
             d = a.out / s["folder"]
             d.mkdir(parents=True, exist_ok=True)
@@ -86,16 +87,24 @@ def main():
             for p in range(s["start"], s["end"] + 1):
                 target = d / f"page_{p:04d}.png"
                 if target.exists() and not a.overwrite:
-                    continue
+                    kept += 1; continue
+                made += 1
                 tmp = target.with_suffix(".tmp")     # never leave half an image behind
                 tmp.write_bytes(doc[p - 1].get_pixmap(dpi=a.dpi, colorspace=pymupdf.csRGB, alpha=False).tobytes("png"))
                 tmp.replace(target)
             print(f'{s["folder"]}: {s["start"]}-{s["end"]} done', flush=True)
-        manifest = {"source": a.pdf.name, "page_count": len(doc), "dpi": a.dpi,
+        manifest_dir = a.out / "preview" if a.pages else a.out
+        mf = manifest_dir / "manifest.json"
+        old = json.loads(mf.read_text(encoding="utf-8")).get("dpi") if mf.exists() else None
+        dpi = a.dpi
+        if kept:   # pages already there stay at the size they were made at, which may not be --dpi
+            dpi = a.dpi if old == a.dpi else (old or "unknown") if not made else "mixed"
+            print(f"{kept} pages already there were kept as they were{f' (made at {old} dpi)' if old and old != a.dpi else ''}; "
+                  "--overwrite renders them again" + (f": the manifest says dpi {dpi!r}" if dpi != a.dpi else ""), flush=True)
+        manifest = {"source": a.pdf.name, "page_count": len(doc), "dpi": dpi,
                     "page_numbering": "PDF page order from 1, not printed page numbers",
                     "filename_pattern": "page_{pdf_page:04d}.png", "sections": sections}
-        manifest_dir = a.out / "preview" if a.pages else a.out
-        (manifest_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        mf.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

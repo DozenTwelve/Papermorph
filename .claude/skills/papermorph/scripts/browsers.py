@@ -25,10 +25,10 @@ def _no_browser(kind, e, tb):
         sys.stderr.write(f"Playwright's browser is not installed (no {at}).\nInstall it: {INSTALL}\n"
                          "or set CHROME to an installed Chrome, Chromium, Brave or Edge for the Chromium runs.\n")
         return   # the exit status stays 1, as for any uncaught error
-    sys.__excepthook__(kind, e, tb)
+    _prev(kind, e, tb)
 
 
-sys.excepthook = _no_browser
+_prev, sys.excepthook = sys.excepthook, _no_browser   # chained: tts.py's hook names a missing ffmpeg
 
 ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required"]
 
@@ -89,6 +89,17 @@ def answers(url):
     try:
         urllib.request.urlopen(url, timeout=10).close()
     except urllib.error.HTTPError as e:
+        # the book answers but not the chapter: a chapter name that is not in the book, not a wrong server
+        parts = url.split("?")[0].removesuffix("index.html").rstrip("/").rsplit("/", 1)
+        if e.code == 404 and len(parts) == 2 and parts[0].count("/") > 2 and _ok(parts[0] + "/"):
+            sys.exit(f"{url} answers 404, though {parts[0]}/ answers: this book has no {parts[1]} (a chapter name is chNN, as its folder)")
         sys.exit(f"{url} answers {e.code}: is the server on that port serving this book's site? (serve.py PORT site)")
     except OSError as e:
         sys.exit(f"{url} does not answer ({getattr(e, 'reason', e)}): start the preview with serve.py PORT site")
+
+
+def _ok(url):
+    try:
+        urllib.request.urlopen(url, timeout=10).close(); return True
+    except OSError:
+        return False

@@ -21,7 +21,8 @@ after every batch, for a fringe on the dark ground, holes, and a part of the fig
 
 Says what it could not do: a picture whose border is not one flat colour stops with the colours it found; a piece that
 touches the picture's edge was cut off by the frame (ask for more room around it); a piece with see-through patches
-inside has colours near the key (a purple coat on magenta): pick another key colour and generate it again.
+inside has colours near the key (a purple coat on magenta; with --split such a piece is still found and named): pick
+another key colour and generate it again. --selftest checks --split on a made-up sheet.
 """
 import argparse, json, pathlib, sys
 import numpy as np
@@ -58,7 +59,11 @@ def pieces(rgba, split, least):
     solid = rgba[..., 3] > 128
     if not split:
         return ([solid | (rgba[..., 3] > 8)] if solid.any() else []), 0
-    lab, n = nd.label(nd.binary_closing(solid, iterations=4))
+    # a piece drawn near the key (purple on magenta) is half see-through all over, with no solid pixel: it is found by its
+    # faint body and then warned about as see-through, as without --split, rather than dropped
+    body = rgba[..., 3] > 24
+    # padded so that closing does not eat 4 px off a piece at the picture's edge (scipy erodes from a border of 0)
+    lab, n = nd.label(nd.binary_closing(np.pad(body, 5), iterations=4)[5:-5, 5:-5])
     found, specks = [], 0
     for i, sl in enumerate(nd.find_objects(lab), 1):
         m = lab == i
@@ -148,5 +153,17 @@ def main():
     sys.exit(1 if bad else 0)
 
 
+def selftest():
+    """--split keeps a piece drawn near the key and the edge row of a piece at the picture's edge."""
+    p = np.zeros((400, 800, 3)); p[:] = (255, 0, 255)
+    p[150:400, 250:351] = (30, 60, 200)   # down to the bottom edge
+    p[100:251, 500:651] = (200, 60, 180)  # purple on magenta: no pixel over alpha 128
+    p[50:151, 50:151] = (240, 200, 40)
+    found, _ = pieces(unkey(p, border_key(p)), True, 1500)
+    assert len(found) == 3, f'{len(found)} pieces, not 3'
+    assert any(np.nonzero(m)[0].max() == 399 for m in found), 'the bottom row of the edge piece was lost'
+    print('cutout.py selftest: ok (a near-key piece found, an edge piece keeps its edge row)')
+
+
 if __name__ == '__main__':
-    main()
+    selftest() if sys.argv[1:] == ['--selftest'] else main()

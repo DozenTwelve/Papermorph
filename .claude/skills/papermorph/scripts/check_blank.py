@@ -75,7 +75,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("book_dir", type=Path)
     ap.add_argument("chapters", nargs="*")
-    ap.add_argument("--url", default="http://localhost:8765/")
+    ap.add_argument("--url", required=True, help="the book served over HTTP, e.g. http://localhost:8765/<book>/")
     a = ap.parse_args()
     if not a.book_dir.is_dir():
         ap.error(f"book directory does not exist: {a.book_dir}")

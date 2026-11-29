@@ -74,7 +74,7 @@ python3 "$SKILL/scripts/join.py" "$A" scene1=s01,s02,s02b,s03 --words "$N"
 uv run --with numpy python "$SKILL/scripts/sfx.py" "site/$BOOK/ch01/audio/sfx" knock chime room
 ```
 
-Keep these commands in `tools/<book>/audio.sh` and rerun it after any narration change ([Sound](#sound)). As copied they voice the kit's sample episode, a check that the folder works; the episode's script then replaces the narration file, and its scenes the `join.py` list.
+`new_book.py` writes these commands, with the skill's folder, the book and its language filled in, to `tools/<book>/audio.sh`: rerun it after any narration change ([Sound](#sound)). As copied they voice the kit's sample episode, a check that the folder works; the episode's script then replaces the narration file, and its scenes the `join.py` list.
 
 Sets are baked before the scenes are written, puppets after, since `bake_puppets.py` bakes the poses the chapters ask for; rerun either after a set or puppet part changes. A painted look paints its sets between `bake_sets.py --ref` and the scenes ([painting.md](painting.md)).
 

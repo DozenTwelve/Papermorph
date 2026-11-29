@@ -15,7 +15,7 @@ Errors (exit status 1):
   math      the chapter uses a maths helper from lib/math.js but does not load it after engine.js
   beat      a beat id has no entry in audio/<lang>/timings.js or no MP3 (a silent beat, { dur: s } in its fourth slot,
             needs neither)
-  mark      m('name') is not a mark of any beat
+  mark      m('name') is not a mark of any beat; a narration [[...]] that is no mark ([[two words]], [[a-b]]), read aloud
   stale     the narration's text differs from timings.js, or a narration [[mark]] is missing there: run tts.py again
   style     style.json is not valid JSON or lacks schema, tier, book, words, look or voice
   sound     sfx(beat, t, 'name') names an audio/sfx/<name>.mp3 that is missing, or music('file') a file that is (calls
@@ -25,8 +25,9 @@ Errors (exit status 1):
   word      a listen-and-find stop (findWords) plays a clip that is missing: a thing's (clip:, else w-<word>), an
             ask's question (its clip:) and its again (r-<word> by default), the stop's end (q-done) and there (q-there)
             lines, audio/sfx/chime.mp3 after each find; or an ask's word is no thing's word. Each clip is a narration line, "w-<word>": "<word>", voiced by tts.py
-With no chapters named, every other page of the book that loads engine.js (a banner, a poster, a scratch page) gets
-the global and syntax checks too: such a page stops at load the same way, and shot.py on it names only the first error.
+With no chapters named, a page in another folder that declares its own BEATS (a special edition, special-ch22/index.html)
+is checked as a chapter, and named; every other page of the book that loads engine.js (a banner, a poster, a scratch
+page) gets the global and syntax checks: such a page stops at load the same way, and shot.py on it names only the first error.
 Warnings: a top-level name of the page that is one of the engine's sound properties on window (sfx music SFX
   SFX_BED BGM MUSIC_OFF MUSIC_UP_IN_PRE MUSIC_UP MUSIC_LEVELS: const BGM = .4 hides the engine's list from export.py's mix); a chapter that calls findWords() without CHAPTER.film true, or whose things and asks do not write their word
   and clip as literals (word: 'bird', clip: 'q-bird'; an ask list built with .map does not), whose clips were not
@@ -57,6 +58,7 @@ ENGINE_FILES = {'engine.js', 'math.js', 'volume.js', 'contents.js', 'units.js'}
 LOCAL = re.compile(r'[,(]\s*([A-Za-z_$][\w$]*)\s*=(?![=>])')   # a, name = … or (p, name = 1): declared in a list
 PARAMS = re.compile(r'function\s*[\w$]*\s*\(([^)]*)\)|\(([^()]*)\)\s*=>|([A-Za-z_$][\w$]*)\s*=>')   # parameters
 METHOD = re.compile(r'^\s*([A-Za-z_$][\w$]*)\s*\([^()]*\)\s*\{', re.M)   # name(a, b) { … } in an object
+OWN_BEATS = re.compile(r'(?<![\w$.])(?:const|let|var)\s+BEATS\b')   # a page with beats of its own, wherever its folder
 DESTRUCT = re.compile(r'(?:const|let|var)\s*([\[{][^;]*?[\]}])\s*(?:=|of\b|in\b)')   # const {a, b: c, d = 1} = …, for (const [x, y] of …)
 DKEY = re.compile(r'[A-Za-z_$][\w$]*\s*:|=[^,\]}]*')   # in a pattern, a key (b: c declares c) and a default (= 1) declare nothing
 FIND = re.compile(r'(?<![\w$.])(?<!function )findWords\s*\(')   # a call, not the engine's definition
@@ -362,6 +364,9 @@ def lint_chapter(ch, content, out):
                 err('stale', f'narration beat {b} has no timings')
                 continue
             said_marks, timed = set(MARK.findall(said)), set(T[b].get('marks', {}))
+            if bad := re.search(r'\[\[[^\]]*\]?\]?|\]\]', MARK.sub('', said)):
+                err('mark', f"beat {b}: {bad.group(0)!r} is not a [[mark]] (a mark's name is letters, digits and _): the voice "
+                            "reads it aloud and the captions show it")
             if said_marks - timed:
                 err('stale', f"beat {b}: narration marks {', '.join(sorted(said_marks - timed))} are not in timings.js")
             if timed - said_marks:
@@ -416,18 +421,26 @@ def main():
             print(f'note: {name}/{slug} is not in this worktree: using the main checkout\'s {d}')
             content, brief = (d, brief) if name == 'content' else (content, d)
     chs = [a.book / c for c in a.chapters] if a.chapters else sorted(a.book.glob('ch[0-9]*'))
-    out = []
+    out, pages = [], []
+    if not a.chapters:   # the book's other pages that load the engine; one with its own BEATS (a special edition) is a chapter
+        for page in sorted(a.book.rglob('*.html')):
+            if page.parent in chs or page == a.book / 'index.html' or 'engine.js' not in page.read_text(encoding='utf-8'):
+                continue
+            if page.name == 'index.html' and OWN_BEATS.search(page.read_text(encoding='utf-8')):
+                chs.append(page.parent); print(f'note: {page.parent.relative_to(a.book).as_posix()} has BEATS: checked as a chapter')
+            else:
+                pages.append(page)
     if not chs:
-        sys.exit(f'{a.book}: no chNN folders here: is this the book folder in site/?')
+        sys.exit(f'{a.book}: no chNN folders here' + (
+            ': a page with no chapters (a scroll story or a map you explore) is not for lint: check it with the scroll '
+            "kit's e2e.py or explore.py check" if (a.book / 'index.html').exists() else ': is this the book folder in site/?'))
     for ch in chs:
         if (ch / 'index.html').exists():
             lint_chapter(ch, content, out)
         else:
             out.append(('E', 'path', f'{ch}: no index.html (a wrong chapter name?)'))
-    if not a.chapters:   # the book's other pages that load the engine: a clash or a syntax error stops them too
-        for page in sorted(a.book.rglob('*.html')):
-            if page.parent not in chs and page != a.book / 'index.html' and 'engine.js' in page.read_text(encoding='utf-8'):
-                lint_page(page, page.relative_to(a.book).as_posix(), out)
+    for page in pages:   # a clash or a syntax error stops them too
+        lint_page(page, page.relative_to(a.book).as_posix(), out)
     lint_style(brief, out)
     for level, kind, msg in out:
         print(f'{"error" if level == "E" else "warn "} {kind:6} {msg}')

@@ -7,7 +7,9 @@
     python3 scorm.py site/<book> --title "PSY101: Motivation" --out OUT
 
 The package launches launch.html, which opens one SCORM session and runs the book in a frame.
-scorm-bridge.js is added to each book page to report progress. The site folder itself is not changed.
+scorm-bridge.js is added to each book page to report progress. The site folder itself is not changed. A file a page
+loads from beside the book in site/ (the shelf's ../lib/books.css, which the lesson covers use) is packaged at the
+same place relative to the book and named; one that is missing, or outside site/, stops the run.
 
 Tracking:
   completion  every chapter's finish card has been reached
@@ -65,6 +67,29 @@ def outside(site: Path, rel: str, html: str):
         if site not in target.parents and target != site:
             out.add(ref)
     return out
+
+
+CSS_URL = re.compile(r"""url\(\s*['"]?([^'")#?]+)""")
+
+
+def shared(site: Path, target: Path, why: str, files: dict):
+    """A file a page loads from beside the book (the shelf's ../lib/books.css, which the lesson covers use) goes into
+    the package at the same place relative to the book, with the files its CSS names, so the book opens in the LMS as it
+    does on the site. One outside the site folder, or missing, stops the run: the package would load a page with a hole."""
+    top = site.parent
+    if top not in target.parents:
+        sys.exit(f'{why}, outside the site folder {top}: copy it into the book folder and point the page at it')
+    if not target.is_file():
+        sys.exit(f'{why}, which is missing ({target}): the page would load without it in the LMS; add it or drop the link')
+    name = target.relative_to(top).as_posix()   # book/ is the book folder in the zip, so ../x is x
+    if name in files:
+        return
+    files[name] = target.read_bytes()
+    print(f'{why}, from beside the book: packaged as {name}')
+    if target.suffix == '.css':
+        for ref in CSS_URL.findall(files[name].decode('utf-8', 'replace')):
+            if not re.match(r'^[a-z][a-z0-9+.-]*:|^//|^/', ref, re.I):
+                shared(site, target.parent.joinpath(ref).resolve(), f'{name} uses {ref}', files)
 
 
 def progress_key(site: Path):
@@ -191,7 +216,11 @@ def main():
         data = f.read_bytes()
         if rel.endswith('.html'):
             for ref in sorted(outside(site, rel, data.decode('utf-8'))):
-                print(f'warning: {rel} uses {ref}, outside the book folder; it is not in the package', file=sys.stderr)
+                target = (site / rel).parent.joinpath(ref).resolve()
+                if ref.endswith('/') or target.is_dir() or target.suffix == '.html':   # a link out (the shelf), not a file it loads
+                    print(f'warning: {rel} links to {ref}, outside the book; the link goes nowhere in the LMS', file=sys.stderr)
+                else:
+                    shared(site, target, f'{rel} uses {ref}', files)
             patched = with_bridge(rel, data.decode('utf-8'))
             if patched is not None:
                 data = patched.encode('utf-8')

@@ -16,7 +16,11 @@ Run it from the folder that holds site/, books/, content/ and tools/ (or pass --
 already has a site/<book>/ folder, so it never overwrites work; resume an existing book from its own files.
 When a step fails (engine.py without network or a local engine/), the new site/<book>/ is removed, so a rerun works.
 The engine comes from engine.py (the repository's engine/ when at hand, else the latest compatible release).
-It copies and creates files only; the voice, effects and baking steps it prints come next. It also copies the tier's
+The slug names the folders and the address, so it is lower-case letters, digits and hyphens (a "../x" or "My Book" stops,
+with a slug to use). --chapter N starts at chapter N (CHAPTER.number N, no next yet); a further chapter of a book that
+exists is a copy of its last chapter's folder with CHAPTER changed (references/core/publish.md).
+It copies and creates files only; the voice, effects and baking steps it prints come next (a picture book's sound
+steps also go into tools/<book>/audio.sh, this skill's folder filled in). It also copies the tier's
 style.json template into books/<book>/, the file the style conversation fills (core/style.md). A file already in books/,
 content/ (a narration file written before the folder, a style.json) is kept, and the output names it.
 An explorable map (explore) is one page, site/<book>/index.html, on its own player (lib/explore.js), not the engine: no
@@ -107,6 +111,11 @@ def main():
     ap.add_argument('--clay', action='store_true', help='add the clay kit: lib/clay.js, and books/<book>/art/clay/scene.py to render in Blender (references/core/clay.md)')
     ap.add_argument('--root', default='.', help='folder holding site/, books/, content/, tools/ (default .)')
     a = ap.parse_args()
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', a.book):   # it names folders and URLs: "../x" would land outside site/
+        fix = re.sub(r'[^a-z0-9]+', '-', a.book.lower()).strip('-') or 'my-book'
+        sys.exit(f'{a.book!r}: a slug is lower-case letters, digits and hyphens, as it names the folders and the '
+                 f'address (/{fix}/): try {fix}')
+    if a.chapter < 1: sys.exit(f'--chapter {a.chapter}: chapters count from 1')
 
     root = Path(a.root).expanduser().resolve()
     ch = f'ch{a.chapter:02d}'
@@ -186,6 +195,12 @@ def start(a, root, ch, site, work, content):
         else:
             dst.write_text(scene.replace("KIT = ''", f'KIT = {str(HERE)!r}', 1), encoding='utf-8')
 
+    if fresh_style:   # the kit's sample slug ("madness", "jokes") is this book's
+        style.write_text(re.sub(r'("slug":\s*)"[^"]*"', rf'\1"{a.book}"', style.read_text(encoding='utf-8'), count=1), encoding='utf-8')
+    if a.chapter != 1:   # the template is chapter 1, and a short's points on to ch02: this one has no next yet
+        page = site / ch / 'index.html'
+        page.write_text(re.sub(r"(const CHAPTER = \{ number: )1,", rf"\g<1>{a.chapter},", page.read_text(encoding='utf-8'), count=1)
+                        .replace(", next: '../ch02/' }", " }", 1), encoding='utf-8')
     if a.lang != 'en':   # the pages name the book's language: <html lang>, CHAPTER.language and the audio/<lang>/ paths
         for f in (site / 'index.html', *(site / ch).glob('*.*')):
             if f.is_file() and f.suffix in ('.html', '.js'):
@@ -202,8 +217,12 @@ def start(a, root, ch, site, work, content):
     print(f'\n{a.kind} book started: {q(site)}/ (pilot {ch}), style.json template in {q(style)}; next:')
     print(f'  uv run --with edge-tts python3 {S}/tts.py {q(narration)} {q(A)}')
     if a.kind == 'picture':
-        print(f'  uv run --with numpy python3 {S}/sfx.py {q(site / ch / "audio" / "sfx")} knock chime room   # the template scene\'s knock, the find stop\'s chime, the room-tone bed')
-        print(f'  then level.py, mouths.py, join.py in tools/{a.book}/audio.sh; bake_sets.py, scenes, bake_puppets.py')
+        sh = root / 'tools' / a.book / 'audio.sh'
+        if keep_or_write(sh, audio_sh(root, a.book, ch, a.lang)):
+            sh.chmod(0o755)
+        print(f'  sh {q(sh)}   # the sample\'s whole sound: tts.py, level.py, mouths.py, join.py, sfx.py; '
+              'put the episode\'s scenes in its join.py line')
+        print('  then bake_sets.py, the scenes, bake_puppets.py (references/picture-books/stories.md)')
     if a.kind == 'shorts':
         print(f'  uv run --with numpy python3 {S}/sfx.py {q(site / ch / "audio" / "sfx")} whoosh bang tick thud')
     if a.clay:
@@ -217,6 +236,34 @@ def start(a, root, ch, site, work, content):
               f'python {S}/shot.py {ch} --out {q(work / "review" / "stills")} BEAT:SECONDS --webp 1400 --name cover '
               f'--url http://localhost:8765/{a.book}/, copied to {q(site / "img")}/')
 
+
+
+def keep_or_write(dst: Path, text: str) -> bool:
+    """keep_or_copy for a file written here, not copied."""
+    if dst.exists():
+        print(f'kept {dst} (already there): not written over', file=sys.stderr)
+        return False
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(text, encoding='utf-8')
+    return True
+
+
+def audio_sh(root, book, ch, lang):
+    """A picture book's sound commands (stories.md, The book folder), with this skill's folder filled in."""
+    q = lambda x: shlex.quote(str(x))
+    return f"""#!/bin/sh
+# The sound of {book} {ch}, from the narration file: rerun it after any change to the narration (stories.md, Sound).
+# As written it voices the kit's sample episode; put this episode's scenes and clips in the join.py line.
+set -e
+SKILL={q(HERE.parent)}
+cd {q(root)}
+BOOK={q(book)}; A="site/$BOOK/{ch}/audio/{lang}"; N="content/$BOOK/{ch}/narration.{lang}.json"
+uv run --with edge-tts python "$SKILL/scripts/tts.py" "$N" "$A"
+python3 "$SKILL/scripts/level.py" "$A"/*.mp3
+python3 "$SKILL/scripts/mouths.py" "$N" "$A"
+python3 "$SKILL/scripts/join.py" "$A" scene1=s01,s02,s02b,s03 --words "$N"
+uv run --with numpy python "$SKILL/scripts/sfx.py" "site/$BOOK/{ch}/audio/sfx" knock chime room   # the sample's knock, the find stop's chime, the room-tone bed
+"""
 
 
 def start_scroll(a, root, site, work):
@@ -297,9 +344,22 @@ def selftest():
                 for f in own:
                     assert f.read_text() == mine, f'{kind}: {f} was overwritten'
                 assert (root / 'site' / book).is_dir(), kind
+            # a slug that would leave site/ stops; --chapter N numbers the page and points nowhere yet; a picture book's audio.sh
+            for bad in ('../evil', 'Bad Slug'):
+                sys.argv = ['new_book.py', 'lesson', bad, '--root', tmp]
+                try: main(); raise AssertionError(f'{bad!r} was taken as a slug')
+                except SystemExit as e: assert 'a slug is' in str(e), e
+            assert not (root / 'evil').exists()
+            sys.argv = ['new_book.py', 'shorts', 'b-two', '--chapter', '2', '--root', tmp]; main()
+            page = (root / 'site' / 'b-two' / 'ch02' / 'index.html').read_text()
+            assert 'number: 2,' in page and "next: '../ch02/'" not in page, 'ch02 kept the template\'s number or next'
+            assert '"slug": "b-two"' in (root / 'books' / 'b-two' / 'style.json').read_text(), 'the kit\'s slug stayed'
+            sh = (root / 'tools' / 'b-picture' / 'audio.sh').read_text()
+            assert f'SKILL={shlex.quote(str(HERE.parent))}' in sh and 'narration.ja.json' in sh and 'audio/ja"' in sh, sh
     finally:
         subprocess.run = real_run
-    print('new_book selftest: ok (a narration file and style.json already there are kept, every kind)')
+    print('new_book selftest: ok (a narration file and style.json already there are kept, every kind; bad slugs stop; '
+          '--chapter N; audio.sh)')
 
 
 if __name__ == '__main__':

@@ -162,10 +162,11 @@ def main():
     geo = {'lod': [layer(features(a, '110m_admin_0_countries'), 0, iso), layer(features(a, '50m_admin_0_countries'), .02, iso)]}
     want = dict((c.split(':') + [''])[:2] for c in a.regions.split(',') if c)   # ISO -> the field to merge by
     if want:
-        geo['regions'], parts = {}, {}
+        geo['regions'], parts, fields = {}, {}, {}
         for f in features(a, '10m_admin_1_states_provinces'):
             p = f['properties']
             if p.get('adm0_a3') in want and f['geometry']:
+                fields.setdefault(p['adm0_a3'], set()).update(k for k, v in p.items() if v not in (None, ''))
                 key = p.get(want[p['adm0_a3']]) or p.get('name_en') or p['name']
                 parts.setdefault(p['adm0_a3'], {}).setdefault(key, []).append(f['geometry'])
         try:
@@ -180,6 +181,11 @@ def main():
             geo['regions'][c] = {k: [r for g in union(gs) for r in (enc(r, .02) for r in outer(g)) if r] for k, gs in keys.items()}
         if miss := [c for c in want if c not in geo['regions']]:
             sys.exit(f'no regions for {miss}: use the adm0_a3 code (CHN, ITA, USA)')
+        for c, field in want.items():   # a misspelt field would fall back to one region per province, saying nothing
+            if field and field not in fields[c]:
+                sys.exit(f'{c}:{field}: no {c} region has a {field!r} field, so nothing would merge; its regions have e.g. '
+                         + ', '.join(sorted(k for k in fields[c] if k in ('region', 'region_cod', 'type_en', 'gn_region', 'name', 'name_en'))
+                                     or sorted(fields[c])[:12]))
 
     # names, or name=lon,lat (split by the same commas: "Codogno=9.705" + "45.16" rejoin)
     names, parts, raw = {}, [s.strip() for s in a.cities.split(',') if s.strip()], []
@@ -203,7 +209,10 @@ def main():
 
     for d in a.detail:
         n, _, v = d.partition('=')
-        lon, lat, deg = (float(x) for x in v.split(','))
+        try:
+            lon, lat, deg = (float(x) for x in v.split(','))
+        except ValueError:
+            sys.exit(f'--detail {d}: give NAME=LON,LAT,DEG, e.g. Wuhan=114.27,30.58,1.5 (DEG: how far round the point, in degrees)')
         geo.setdefault('detail', {})[n] = {'c': [lon, lat], **detail(a, lon, lat, deg)}
 
     out = img / 'geo-lite.js'

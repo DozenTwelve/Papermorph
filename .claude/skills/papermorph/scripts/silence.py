@@ -1,10 +1,10 @@
-"""Where speech stops and pauses in a narration clip, from ffmpeg's silencedetect; shared by join.py and mouths.py."""
+"""Where speech stops and pauses in a narration clip, from ffmpeg's silencedetect; shared by join.py, mouths.py and eleven.py."""
 import re, subprocess
 from tts import duration   # a clip ffprobe cannot read stops the run, not a length of 0 (the mouth shut at 0 s)
 
 
-def _detect(f, d):
-    err = subprocess.run(['ffmpeg', '-v', 'info', '-i', str(f), '-af', f'silencedetect=n=-40dB:d={d}', '-f', 'null', '-'],
+def _detect(f, d, n=-40):
+    err = subprocess.run(['ffmpeg', '-v', 'info', '-i', str(f), '-af', f'silencedetect=n={n}dB:d={d}', '-f', 'null', '-'],
                          capture_output=True, text=True).stderr
     return [float(x) for x in re.findall(r'silence_start: ([\d.]+)', err)], [float(x) for x in re.findall(r'silence_end: ([\d.]+)', err)]
 
@@ -23,7 +23,7 @@ def pauses(f):
     return _detect(f, .45)[0]
 
 
-def silences(f, d=.15):
-    """Every silence of d seconds or more inside a clip, as (start, end) pairs (a trailing one without an end is left out)."""
-    starts, ends = _detect(f, d)
+def silences(f, d=.15, n=-40):
+    """Every silence of d seconds or more under n dB inside a clip, as (start, end) pairs (a trailing one without an end is left out)."""
+    starts, ends = _detect(f, d, n)
     return list(zip(starts, ends))

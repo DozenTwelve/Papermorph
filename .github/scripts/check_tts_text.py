@@ -62,7 +62,8 @@ check("respelling: Chinese", [t for _, t in tts.respell(tts.caption_cues(clean, 
 check("respelling: a backslash shown as written", tts.respell([[0, "theta."]], tts.split_marks("{{\\theta|theta}}.")[2]),
       [[0, "\\theta."]])
 check("respelling: double spaces", tts.respell([[0, "I T teams."]], tts.split_marks("{{IT|I  T}} teams.")[2]), [[0, "IT teams."]])
-for bad in ("Say {{IT}} now.", "Say {{IT|[[w]]I T}} now."):   # a stray {{ would be read aloud; a mark inside has no word
+for bad in ("Say {{IT}} now.", "Say {{IT|[[w]]I T}} now.",   # a stray {{ would be read aloud; a mark inside has no word
+            "A [[bad mark]] here.", "A [[a-b]] here.", "With [[ spaced]] marks.", "Done.]] Then"):   # not a mark: read aloud
     try:
         tts.split_marks(bad)
         failures.append(f"respelling: {bad!r} should stop the voice script")

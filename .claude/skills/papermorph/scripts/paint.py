@@ -12,7 +12,7 @@ The key is read from ~/.config/openrouter/key or $OPENROUTER_API_KEY. OpenRouter
 account balance is below $1.00, so top up before a batch; a refusal for credit prints the balance left. Voice
 (eleven.py) spends from the same balance: when several runs share it, make the pictures first.
 
-Each call prints the cost OpenRouter reports and appends one line to the ledger (date, chapter, file, model, quality,
+Each call prints the cost OpenRouter reports (or, when it reports none, an estimate marked "est") and appends one line to the ledger (date, chapter, file, model, quality,
 cost, tab separated, see ledger.py; the ledger and its folder are created). Test the cheapest quality first and total the ledger before and
 after a batch, so the spend is known. An existing OUT is never replaced (it may be an approved, paid picture) unless
 --force is given.
@@ -77,8 +77,10 @@ def main():
                     "when several runs share the balance, make the pictures before the voice (eleven.py spends from it too).")
         raise SystemExit(f"{e.code} {err}")
     usage = r.get("usage") or {}
-    cost = usage.get("cost", 0) or 0
-    print(a.out, f"cost {cost} USD", json.dumps(usage))
+    cost, est = usage.get("cost") or 0, ""
+    if not cost:   # OpenRouter left the price out: a 0 would make the ledger look cheaper than the month was
+        cost, est = round({"low": .004, "medium": .03}.get(a.q, .03) + .011 * len(a.refs or []), 4), " (est: no cost in the answer; core/style.md's prices)"
+    print(a.out, f"cost {cost} USD{est}", json.dumps(usage))
     append(a.ledger, a.out, a.model, a.q, cost)   # logged first: the call is paid for even if no picture came back
     try:
         png = base64.b64decode(r["data"][0]["b64_json"])

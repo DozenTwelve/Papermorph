@@ -72,8 +72,10 @@ def get(url, accept="application/json"):
 
 
 def norm(s):
-    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9 ]+", " ", s).split()
+    """Words of a title or a name, accents off and case folded: Misérables -> miserables; Война, 三体 and Arabic kept
+    (an ASCII-only form dropped them, so such a title never matched)."""
+    s = "".join(c for c in unicodedata.normalize("NFKD", s or "") if not unicodedata.combining(c))
+    return re.findall(r"[^\W_]+", s.casefold())
 
 
 def surname(a):
@@ -165,6 +167,7 @@ def lookup(entries, write):
     for e in entries:
         if e.get("doi") or e.get("isbn") or e.get("url") or e.get("nolink"):
             continue
+        get.offline = False
         q = " ".join(str(x) for x in [*(surname(a) for a in e.get("authors", [])[:3]), e.get("year", ""), e.get("title", e.get("cite", ""))])
         st, _, body = get("https://api.crossref.org/works?rows=5&query.bibliographic=" + urllib.parse.quote(q))
         items = json.loads(body)["message"]["items"] if st == 200 else []
@@ -204,6 +207,8 @@ def lookup(entries, write):
                         e.setdefault("publisher", hit["publishers"][0])
                     changed += 1
                 continue
+        if get.offline:   # no answer is not "no match"
+            print(f"{e['key']}: NOT LOOKED UP: Crossref or Open Library did not answer (offline?); run lookup again"); continue
         print(f"{e['key']}: NO CONFIDENT MATCH for '{q}'. Candidates:")
         for m in items[:3]:
             print(f"    {m['DOI']}  {cr_title(m)} ({cr_year(m)}) {[surname(a) for a in m.get('author', [])][:3]}  ≠ {'; '.join(match(e, m))}")
