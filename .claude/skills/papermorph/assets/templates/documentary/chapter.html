@@ -8,13 +8,16 @@
 <link rel="expect" href="#bar" blocking="render">
 </head>
 <body>
-<!-- A documentary chapter: one beat per paragraph of the script. After engine.py has made site/<book>/lib/, copy lib/
-     (film.js, book.css with the film's colours, fonts.css and fonts/) over it, and this file to site/<book>/chNN/index.html. img/art.js (prep.py) lists the
-     found pictures; add lib/lines.js (trace.py) and img/frames.js (frames.py) when the film uses traced drawings or clips. -->
+<!-- A documentary chapter: one beat per paragraph of the script (new_book.py put the kit's lib/, with film.js, book.css,
+     fonts.css and fonts/, beside the engine). img/art.js (prep.py) lists the found pictures; traced drawings (traced())
+     and generated clips (anim()) need their files too: take the comment marks off the two lines below once trace.py or
+     frames.py has written them. -->
 <script src="../lib/engine.js"></script>
 <script src="../lib/film.js"></script>
 <script src="audio/en/timings.js"></script>
 <script src="../img/art.js"></script>
+<!-- <script src="../lib/lines.js"></script>   traced(): trace.py --lines site/<book>/lib/lines.js -->
+<!-- <script src="../img/frames.js"></script>  anim(): frames.py -->
 <script>
 'use strict';
 // lead: false — every opening is timed by hand, so the engine never pulls a beat's first reveal earlier
