@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Frame timings in Firefox for every lesson beat of a chapter: the clock runs on wall time (no audio) for 2 s from
+"""Frame timings in Firefox for every beat of a chapter: the clock runs on wall time (no audio) for 2 s from
 three moments in each beat (start, middle, near the end), plus every beat transition. Prints mean / p95 / max frame
-time and frames over 50 ms; the worst cases come last.
+time and frames over 50 ms; the worst cases come last. A lesson's question beats (quick checks, practice) are skipped
+and named; a film's interactive beats and a picture book's listen-and-find scenes are timed like any other, since the
+picture goes on moving while the reader looks. A run that times nothing exits 1.
 
-    uv run --with playwright perf.py ch11 [OUT.txt] [--url http://localhost:8765/<book>/] [--ref ch00:map@3]
+    uv run --with playwright perf.py ch11 [OUT.txt] --url http://localhost:8765/<book>/ [--ref ch00:map@3]
     uv run --with playwright perf.py ch01 --beat scene8 [--window 0.5]   # one beat end to end in short windows
 
 Each row also names the beat-clock time of its slowest frame (worst @t), so a slow window points at the moment to look
@@ -29,6 +31,7 @@ async ([i, t, ms]) => {
   await new Promise(r => setTimeout(r, 300)); window.__d = [];
   await new Promise(r => setTimeout(r, ms));
   const w = window.__d.slice(1), d = w.map(x => x[0]).sort((a, b) => a - b), n = d.length;
+  if (!n) return { mean: ms, p95: ms, max: ms, over50: 1, at: P.t };   // not one frame drawn: one frame as long as the window
   const worst = w.reduce((a, b) => b[0] > a[0] ? b : a, [0, 0]);   // the slowest frame and the beat time it drew
   return { mean: +(d.reduce((a, b) => a + b, 0) / n).toFixed(1), p95: +d[Math.floor(n * .95)].toFixed(1), max: +d[n - 1].toFixed(1),
            over50: d.filter(x => x > 50).length, at: +worst[1].toFixed(2) };
@@ -89,8 +92,11 @@ async def main(ch, out, base, ref):
         if ref: head.append(await reference(b, base, ref) + " (before)"); print(head[-1], flush=True)
         pg = await page(b, f"{base}{ch}/?beat=0&t=0")
         if msg := await not_beats(pg, f"{base}{ch}/", pg.errs): sys.exit(msg)
-        beats = await pg.evaluate("BEATS.map(b => [b.id, !!b.ask, (b.pre || 0) + TIMINGS[b.id].dur])")
-        res = []
+        # a lesson's question card waits for an answer; a film's ask (CHAPTER.film) and a listen-and-find scene keep moving
+        beats = await pg.evaluate("BEATS.map(b => [b.id, !!b.ask && !CHAPTER.film && !/findWords/.test(String(b.ask)), "
+                                  "(b.pre || 0) + TIMINGS[b.id].dur])")
+        res, skipped = [], [bid for bid, q, _ in beats if q]
+        if skipped: print(f"question beats not timed: {', '.join(skipped)} (perf.py --beat ID times one)", flush=True)
         for i, (bid, ask, dur) in enumerate(beats):
             if ask: continue
             for t in (.3, dur / 2, dur - 2.2):
@@ -103,10 +109,11 @@ async def main(ch, out, base, ref):
     lines = [ROW(k, v) for k, v in res]
     txt = "\n".join(lines); print(txt); print("\n".join(head[1 if not ref else 2:]))
     if out: open(out, "w").write(f"Firefox (Playwright), 1512x982, {ch}\n" + "\n".join(head) + "\n" + txt + "\n")
+    if not res: sys.exit(f"{ch}: no beat timed ({len(beats)} beats, all question beats): time one with --beat ID")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("chapter"); ap.add_argument("out", nargs="?"); ap.add_argument("--url", default="http://localhost:8765/")
+    ap.add_argument("chapter"); ap.add_argument("out", nargs="?"); ap.add_argument("--url", required=True, help="the book's address, e.g. http://localhost:8765/<book>/")
     ap.add_argument("--ref", metavar="CH:BEAT[@T]", help="a reference moment timed before and after, e.g. ch00:map@3")
     ap.add_argument("--beat", help="time this beat (id or index) end to end in short windows instead")
     ap.add_argument("--window", type=float, default=.5, help="--beat's window in s (default 0.5)")
