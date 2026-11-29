@@ -39,6 +39,7 @@ Every tier shares the core:
 | [core/review.md](references/core/review.md) | seeing your own work in motion, frames, smoothness, director rounds |
 | [core/team.md](references/core/team.md) | making chapters with subagents, the coordinator, workers in parallel |
 | [core/engine.md](references/core/engine.md) | the player and drawing API, timing, camera, performance, traps |
+| [core/rtl.md](references/core/rtl.md) | only for a right-to-left book (Arabic, Hebrew, Persian, Urdu): page direction, mixed lines, maths inside a line |
 | [core/clay.md](references/core/clay.md) | optional Blender clay pictures for any tier: plates, sprites, strips, shared props, rendering and checks |
 
 Start with the tier's intake until `books/<book>/style.json` holds the user's answers: `new_book.py` copies the template's in partway through intake, so a file whose `words` still read "The user's own words…" means the conversation is not done. Reuse answers and approvals already given.

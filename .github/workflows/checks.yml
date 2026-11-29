@@ -57,3 +57,14 @@ jobs:
         run: |
           uv run --with numpy python .claude/skills/papermorph/scripts/claykit.py --selftest
           uv run --with numpy python site/physics-clay/make/check_build.py
+
+  scorm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Chromium for Playwright
+        run: uv run --with playwright playwright install --with-deps chromium
+      - name: A new lesson book as SCORM 2004 and 1.2, in the mock LMS
+        run: uv run --with playwright python3 .claude/skills/papermorph/assets/scorm/test/check_scorm.py --selftest
