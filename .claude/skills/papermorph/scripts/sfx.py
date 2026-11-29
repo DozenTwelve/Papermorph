@@ -29,7 +29,9 @@ spring), chime beep card coin (a convenience store), rain and rain-short (gentle
 clang scrape (doors, windows, a shutter, cardboard, a steel bowl), inhale inhale-short (a breath in), patter patter1
 step1 (light steps, one step, a grown-up's shoe), honk gulls gull1 (a penguin or goose, seagulls, one gull), crack
 clop (a whip, hooves), bark-big woof-mf yip (a big dog, a smothered bark, a puppy), and beds: wind (8 s), surf (30 s),
-room (3 s room tone that tiles every 2.6 s), birds (10 s park with distant birds; 0.4 s fades, tiles every 9.6 s).
+room (3 s room tone that tiles every 2.5 s), birds (10 s park with distant birds; 0.4 s fades, tiles every 9.5 s),
+rumble (6 s of engine or rocket rumble, its weight at 60-200 Hz so a phone's speaker still carries it).
+A bed played with sfx(..., { loop: true }) is laid again every its length less the engine's 0.5 s BED_OVERLAP.
 """
 import math
 import os
@@ -510,7 +512,7 @@ def wind():
 
 
 def room():
-    """Room tone, 3 s: an extractor hum (100 Hz) under a low wash; 0.4 s fades, so tiles every 2.6 s overlap smoothly."""
+    """Room tone, 3 s: an extractor hum (100 Hz) under a low wash; 0.4 s fades, so tiles every 2.5 s overlap smoothly."""
     t = t_of(3.0)
     n = len(t)
     f = np.fft.rfftfreq(n, 1 / SR)
@@ -518,6 +520,18 @@ def room():
     wash = np.fft.irfft(np.fft.rfft(noise(n)) / f * (f > 40) / (1 + (f / 600) ** 2), n)
     hum = np.sin(2 * np.pi * 100 * t) + .4 * np.sin(2 * np.pi * 200 * t + 1)
     return (unit(wash) * .8 + unit(hum) * .25) * np.minimum(t / .4, 1) * np.minimum((3 - t) / .4, 1)
+
+
+def rumble():
+    """Engine or rocket rumble, 6 s bed: low noise peaking near 90 Hz with a slow throb and a 55 Hz drone; 0.4 s fades."""
+    t = t_of(6.0)
+    n = len(t)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    f[0] = 1
+    body = np.fft.irfft(np.fft.rfft(noise(n)) * np.exp(-((np.log(f) - np.log(90)) ** 2) / .6) * (f > 30), n)   # most a phone can play is above 60 Hz
+    drone = np.sin(2 * np.pi * 55 * t) + .5 * np.sin(2 * np.pi * 110 * t + .7) + .2 * np.sin(2 * np.pi * 165 * t + 2)
+    throb = .8 + .2 * np.sin(np.pi * t / 1.1) ** 2   # 1.1 s a throb: five between tiles laid every 5.5 s, so they keep the beat
+    return (unit(body) * .75 + unit(drone) * .3) * throb * np.minimum(t / .4, 1) * np.minimum((6 - t) / .4, 1)
 
 
 def inhale(dur=1.4):
@@ -697,7 +711,7 @@ def hmph():
 
 
 def birds(dur=10.0):
-    """A park in the afternoon, 10 s bed: a soft far wash with a few distant birds; 0.4 s fades, so tiles every 9.6 s overlap."""
+    """A park in the afternoon, 10 s bed: a soft far wash with a few distant birds; 0.4 s fades, so tiles every 9.5 s overlap."""
     t = t_of(dur)
     n = len(t)
     f = np.fft.rfftfreq(n, 1 / SR)
@@ -780,7 +794,7 @@ def boing():
 
 RECIPES = {name: globals()[name] for name in (
     "sting growl gulp door tick bell whoosh fly violin crickets chair knock chop bang bonk thud crash plop sniff "
-    "chomp burp lick bark chime beep card coin rain creak latch clang shutter sash flap scrape inhale wind room "
+    "chomp burp lick bark chime beep card coin rain creak latch clang shutter sash flap scrape inhale wind room rumble "
     "honk gulls surf patter step1 crack clop gull1 yip clack chalk slurp hmph birds laugh applause splash page pop "
     "boing").split()}
 RECIPES["bark-big"] = bark_big
