@@ -15,3 +15,6 @@
 }
 /* Every shot is full bleed: square corners like a phone video, and nothing light behind the stage's edge. */
 #frame { border-radius: 0; background: var(--page); }
+/* For X, which crops an upright video to 4:5: keep the words in y 237.5–1362.5 and raise the captions into that band
+   (shorts.md, step 8). The extra html outranks engine.css's own portrait rule.
+html:root[data-stage="portrait"] .caption { bottom: 290px; } */

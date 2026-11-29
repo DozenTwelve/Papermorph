@@ -266,6 +266,75 @@ function priceTag(p, x, y, str, t0, colour = DARK) {
   return g;
 }
 
+/* ---------- a series card and an end card (optional) ----------
+   A series can say where an episode sits: seriesLit() a few seconds after the hook, the episode's tile lit among the
+   others; seriesEnd() at the end, naming the next episode (when CHAPTER.next is set) and the sources. Neither is
+   required: a single short has no series card, and its end card is its title and its sources. Gathered from the
+   Madness, Pandemic and Apollo 13 shorts (each book's lib/ has its own, drawn its own way). The book fills SERIES in its
+   own file: Object.assign(SERIES, { title: 'Apollo 13', sub: 'Three short films', episodes: [['The Ship', 'tile-ship'],
+   ['The Fix', 'tile-fix'], …] }), each episode a title and a picture in img/ (an upright crop of its strongest frame). */
+const SERIES = { title: '', sub: '', episodes: [] };
+// the tiles' size and centres for the number of episodes: one row up to three, else two or three columns
+function seriesGrid() {
+  const n = SERIES.episodes.length, cols = n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols);
+  const h = Math.min(390, (760 - 30 * (rows - 1)) / rows), w = Math.min(h * .565, (720 - 24 * (cols - 1)) / cols);
+  return { w, h, at: SERIES.episodes.map((_, i) => [CX + (i % cols - (cols - 1) / 2) * (w + 24), 890 + (Math.floor(i / cols) - (rows - 1) / 2) * (h + 30)]) };
+}
+function seriesNamed(what, n) {
+  if (!SERIES.episodes.length) throw new Error(`${what}: SERIES.episodes is empty: Object.assign(SERIES, { title, sub, episodes: [[title, picture], …] }) in the series' own file`);
+  if (!(n >= 1 && n <= SERIES.episodes.length)) throw new Error(`${what}: episode ${n}, but SERIES has ${SERIES.episodes.length} (1..${SERIES.episodes.length})`);
+}
+// one episode's tile (i from 0): its picture, its number and its title; hidden until shown
+function seriesTile(g, i, x, y, w = 220, h = 390) {
+  const [title, pic] = SERIES.episodes[i], c = G(g, { x, y, o: 0 });
+  rect(c, -w / 2 - 4, -h / 2 - 4, w + 8, h + 8, { rx: 16, fill: DARK });
+  if (pic) clipImg(c, pic, -w / 2, -h / 2, w, h, 12);
+  rect(c, -w / 2, h / 2 - 70, w, 70, { fill: DARK, opacity: .82 });
+  T(c, String(i + 1), { x: -w / 2 + 16, y: -h / 2 + 62, size: 64, fill: LIGHT, font: SANS, weight: 600 });
+  const t = title.toUpperCase(), size = Math.min(36, 36 * (w - 24) / inkW(t, 36));
+  T(c, t, { x: 0, y: h / 2 - 24, size, fill: LIGHT, font: SANS, weight: 600, anchor: 'middle' });
+  return c;
+}
+// the series card: its title, every episode's tile, and at tLit episode n (from 1) lit and the others dimmed. The card
+// pushes in slowly over `push` s: a flat card held still for two seconds measured as a dead frame (still.py)
+function seriesLit(s, t0, n, tLit, { push = 3 } = {}) {
+  seriesNamed('seriesLit', n);
+  const card = G(s, { x: CX, y: H / 2 }), g = G(card, { x: -CX, y: -H / 2 });
+  tw(card, { s: 1.05 }, t0, push, lin);
+  word(g, SERIES.title, CX, 330, t0, { size: 120, fill: LIGHT });
+  if (SERIES.sub) { const e = T(g, SERIES.sub.toUpperCase(), { x: CX, y: 400, size: 34, fill: MUTED, font: SANS, weight: 500, anchor: 'middle', o: 0 });
+    e.setAttribute('letter-spacing', '.14em'); show(e, t0 + .1, .25, lin); }
+  sfx(BEAT_ID, t0, 'thud', 1);
+  const { w, h, at } = seriesGrid();
+  const tiles = at.map(([x, y], i) => { const c = seriesTile(g, i, x, y, w, h); put(c, { y: y + 80 }); tw(c, { o: 1, y }, t0 + .2 + i * .1, .3, out); return c; });
+  const [x, y] = at[n - 1];
+  const rim = put(rect(g, x - w / 2 - 10, y - h / 2 - 10, w + 20, h + 20, { rx: 22, fill: 'none', stroke: MARK, 'stroke-width': 9 }), { o: 0 });
+  show(rim, tLit, .15, lin); sfx(BEAT_ID, tLit, 'tick', 1.2);
+  tiles.forEach((c, i) => { if (i !== n - 1) tw(c, { o: .3 }, tLit, .3); });
+  return tiles;
+}
+// the end card: the next episode's tile under "Next" while CHAPTER.next is set, else this episode's under the series'
+// title (a series' last), or the short's own title when there is no series; then the sources, one line each, smaller
+// when long ({ credits: ['Story: …', 'Pictures: …', 'Music: …'] }), with a slow push so it is not a still frame
+function seriesEnd(s, t0, n = CHAPTER.number, { credits = [], push = 3.2, next = 'Next' } = {}) {   // next: the word over the next episode, in the film's language
+  const series = SERIES.episodes.length > 0;
+  if (series) seriesNamed('seriesEnd', n);
+  const onward = series && CHAPTER.next && n < SERIES.episodes.length;
+  word(s, onward ? next : series ? SERIES.title : CHAPTER.title, CX, 330, t0, { size: 120, fill: onward ? MARK : LIGHT });
+  if (series) {
+    const c = seriesTile(s, onward ? n : n - 1, CX, 690);
+    put(c, { s: .9 }); tw(c, { o: 1, s: 1.1 }, t0 + .1, .4, out);
+    tw(c, { s: 1.22 }, t0 + .5, push, lin);
+    sfx(BEAT_ID, t0 + .1, 'whoosh', .5);
+  }
+  credits.forEach((l, i) => {
+    const size = Math.min(30, 30 * 700 / inkW(l, 30, SERIF, 400));
+    const e = T(s, l, { x: CX, y: (series ? 1050 : 520) + i * 48, size, fill: MUTED, font: SERIF, weight: 400, anchor: 'middle', o: 0 });
+    if (!isRTL(l)) e.setAttribute('font-style', 'italic');
+    show(e, t0 + .4 + i * .12, .3, lin);
+  });
+}
+
 // A beat tuple to the engine's beat: BEAT_ID for the helpers' sound effects, and every cue LEAD s early.
 const shortsBeat = ([id, title, run, extra]) => ({ id, title, lead: false, ...extra,
   run: (m, D) => { BEAT_ID = id; return run((k, off = 0) => Math.max(0, m(k, off) - LEAD), D); } });

@@ -18,6 +18,9 @@ was not made to be drawn (no pathLength: put(e, { d }) on it draws nothing, so m
 as errors; a text under the caption (a label in the band captions take) is a warning, since a reader with captions on
 cannot read it (not on a question beat, where the caption moves above the question's card). A text moving through the edge at that moment shows too: open the frame with shot.py and judge it.
 
+On loading, the player's palette is checked: --chalk on --board and on --page under a contrast of 3 is an error (the
+cover's title and the Play button vanish), and a stylesheet besides book.css that sets part of the palette is named.
+
 Console errors count as errors too, apart from those marked harmless: the kits write a misspelt name (a meme, an icon, a
 clip, a mouth) or a text that cannot fit as a console error naming it, and stand something in, so the page still plays;
 a console warning is for a judgement (a picture drifting to its edge, a credit low in the frame).
@@ -35,6 +38,29 @@ from browsers import LOAD_FAILED, answers, exe, firefox, missing, not_beats
 HARMLESS = re.compile(r"GPU stall due to ReadPixels|THREE\.WebGLProgram|WEBGL_debug_renderer_info is deprecated"
                       r"|downloadable font: download failed.*status=2152398850")   # NS_BINDING_ABORTED: a seek cut the load off
 HOLD = .6
+# the player's palette, once a chapter: words in --chalk on --board (the stage, the cover's title) and --board on --chalk
+# (the Play button) must read; a stylesheet other than book.css setting part of the set (an episode's own <style>
+# darkening --board and leaving --chalk) is named, since that is how the palette came apart
+PALETTE = r"""() => {
+  const SET = ['--page', '--board', '--panel', '--edge', '--chalk', '--dim', '--faint'], out = [];
+  const css = getComputedStyle(document.documentElement), c = document.createElement('canvas').getContext('2d');
+  const rgb = v => { c.fillStyle = '#000'; c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const lum = v => { const [r, g, b] = rgb(v).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const v = n => css.getPropertyValue(n).trim();
+  for (const ground of ['--board', '--page']) {
+    const r = ratio(v('--chalk'), v(ground));
+    if (v('--chalk') && v(ground) && r < 3) out.push(['error', `--chalk (${v('--chalk')}) on ${ground} (${v(ground)}) has a contrast of ${r.toFixed(1)}: the cover's title, the Play button and the stage's words do not read; the palette is one set (lib/book.css), change its colours together`]);
+  }
+  for (const sh of document.styleSheets) {
+    let rules; try { rules = [...sh.cssRules]; } catch { continue; }
+    const file = sh.href ? sh.href.split('/').slice(-2).join('/') : 'the chapter\'s own <style>';
+    if (/(^|\/)(book|engine)\.css$/.test(file)) continue;
+    const set = SET.filter(n => rules.some(r => r.style && r.style.getPropertyValue(n)));
+    if (set.length && set.length < SET.length) out.push(['warning', `${file} sets ${set.join(' ')} but not ${SET.filter(n => !set.includes(n)).join(' ')}: the player's palette is one set; set it whole in lib/book.css`]);
+  }
+  return out;
+}"""
 # the stage looked over at one frame: [[kind, beat-free message]], kind 'error' or 'warning'
 LOOK = r"""async () => {
   setCaptions(true, false); if (!P.started) hideCover();
@@ -74,6 +100,10 @@ async def chapter(pg, cur, url):
     if msg := await not_beats(pg, url):
         if not cur["errs"]: cur["errs"].append(("(load)", msg))   # else the page stopped at load: its own errors say why
         return []
+    try:
+        for kind, msg in await pg.evaluate(PALETTE): cur["look"].append((kind, "(load)", msg))
+    except Exception:
+        pass   # a page that did not load says why below
     try:
         ids = await pg.evaluate("BEATS.map(b => b.id)")
     except Exception as e:
