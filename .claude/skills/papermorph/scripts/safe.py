@@ -45,9 +45,9 @@ async def main(a):
             prev, seen = {}, {}
             for t in [k * a.step for k in range(int((end - .05) / a.step) + 1)] + [end - .05]:
                 await pg.evaluate(f"P.t = {t}; evalTo({t})")
-                cur = {i: (text, box) for i, text, box in await pg.evaluate(JS, BOX)}
-                for i, (text, box) in cur.items():   # out twice running: still in place, or a number rolling in place
-                    if i in prev and (prev[i][1] == box or prev[i][0] != text): seen.setdefault(i, (round(t, 2), f"{text} {box}"))
+                cur = {k: (text, box) for k, text, box in await pg.evaluate(JS, BOX)}   # k: a word's index, not the beat's i
+                for k, (text, box) in cur.items():   # out twice running: still in place, or a number rolling in place
+                    if k in prev and (prev[k][1] == box or prev[k][0] != text): seen.setdefault(k, (round(t, 2), f"{text} {box}"))
                 prev = cur
             for t, s in seen.values(): print(f"{bid:10s} t={t:5.2f}  {s}"); bad += 1
         await b.close()

@@ -11,7 +11,7 @@ Kling 3.0 std, 5 s, cost about $0.42 and kept an engraving's style; Veo 3.1 lite
 the script polls every 20 s for up to 15 minutes. A job that ends other than completed stops the script; a timeout or a
 lost connection prints the job id to --resume. The key is read from ~/.config/openrouter/key or $OPENROUTER_API_KEY.
 
-Prints the cost OpenRouter reports and appends a row to the ledger (date, chapter, file, model, "video<N>s", cost), the same
+Prints the cost OpenRouter reports (or, when it reports none, an estimate marked "est") and appends a row to the ledger (date, chapter, file, model, "video<N>s", cost), the same
 ledger paint.py writes, so `python3 paint.py --total LEDGER` sums both.
 """
 import argparse, base64, json, mimetypes, pathlib, sys, time, urllib.error, urllib.request
@@ -56,6 +56,8 @@ while True:
 if s["status"] != "completed": raise SystemExit(f"{s['status']}: {s.get('error')}")
 out = pathlib.Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
 out.write_bytes(call(f"https://openrouter.ai/api/v1/videos/{jid}/content?index=0").read())
-cost = (s.get("usage") or {}).get("cost", 0) or 0
+cost, est = (s.get("usage") or {}).get("cost") or 0, ""
+if not cost:   # no price in the answer: Kling 3.0 std's $0.42 for 5 s, so the ledger is not short by the whole clip
+    cost, est = round(.084 * a.duration, 4), " (est: no cost in the answer; Kling 3.0 std's price)"
 append(a.ledger, a.out, a.model, f"video{a.duration}s", cost)
-print(a.out, f"cost {cost} USD")
+print(a.out, f"cost {cost} USD{est}")
