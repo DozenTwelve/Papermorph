@@ -31,7 +31,8 @@ OUT/chNN.tmp.mp4 and renamed when done, so a failed run leaves an earlier OUT/ch
 OUT/chNN.srt to upload with the video; --captions also burns them in, as the page draws them with captions on (its own
 font, box and place, a foreign line's subtitle too), with no ffmpeg subtitle filter, which many ffmpeg builds lack
 (Homebrew's ffmpeg 9 has neither subtitles nor drawtext). --stems also writes OUT/chNN.voice.wav, .effects.wav and
-.music.wav, each as the page plays it before the mix is levelled: a bed or an effect measured against the voice. Needs ffmpeg; serve the site over HTTP first (a wrong port or book path stops
+.music.wav, each as the page plays it before the mix is levelled: a bed or an effect measured against the voice. A file the page asks for and the server lacks (a set, a puppet, a picture not copied into site/) stops the run
+before any frame is drawn, naming the beat and the URL, as check.py would. Needs ffmpeg; serve the site over HTTP first (a wrong port or book path stops
 the run with a plain message). A page load, script or screenshot that takes over --timeout seconds (default 120; a busy
 machine draws slowly) stops the run with a message naming the pass, beat and frame it was on, and exit status 1.
 
@@ -47,7 +48,7 @@ import argparse, asyncio, functools, json, os, shutil, subprocess, sys, tempfile
 import numpy as np
 from pathlib import Path
 from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeout
-from browsers import answers, exe
+from browsers import IMAGES_READY, answers, exe, missing
 import level as lv
 
 END_SECONDS = 4
@@ -153,6 +154,7 @@ STEP = 'opening the chapter'   # what the run is doing, named when a step times 
 async def open_beat(pg, base, i):
     await pg.goto(f'{base}?{QUERY}beat={i}&t=0')
     await pg.add_style_tag(content=FLAT)
+    await pg.evaluate(IMAGES_READY)   # a scene's set or puppets decoded before its first frame is shot
     await pg.wait_for_timeout(300)
 
 
@@ -177,6 +179,7 @@ async def main(a):
         pg.set_default_timeout(a.timeout * 1000)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
+        missing(pg, errs.append)   # a picture the server lacks would leave a hole in the video: named, and the run stops
         await pg.goto(base + f'?{QUERY}beat=0&t=0'); await pg.wait_for_timeout(500)
         if errs:
             sys.exit(f'page errors: {errs}')
@@ -219,6 +222,9 @@ async def main(a):
         for i, bid in beats:
             STEP = f'pass 1 (the sound), beat {bid}'
             await open_beat(pg, base, i)
+            if errs:   # pass 1 opens every beat, so a missing file stops the run before any frame is drawn
+                sys.exit(f'beat {bid}: ' + '\n  '.join(dict.fromkeys(errs)) + '\n  the video would show a hole there: copy the '
+                         'file into site/ or fix its path (check.py lists every missing file of the chapter)')
             # the cues as the page shows them, a long sentence in short pieces (ENGINE.captionCues, engine-v2.14)
             end, T, C = await pg.evaluate('[P.end, TIMINGS[BEATS[P.i].id], typeof ENGINE === "undefined" ? null : ENGINE.captionCues?.(BEATS[P.i].id)]')
             if C is None:
@@ -344,6 +350,7 @@ async def main(a):
             w = await more[-1].new_page(viewport={'width': sw + 40, 'height': sh + 100}, device_scale_factor=scale)
             w.set_default_timeout(a.timeout * 1000)
             w.on('pageerror', lambda e: errs.append(str(e)))
+            missing(w, errs.append)
             pages.append(w)
         opened, last = {}, {}
 
@@ -396,7 +403,7 @@ async def main(a):
             f.write(f'{k}\n{srt_time(t0)} --> {srt_time(t1)}\n{rtl_marked(line, rtl_film)}\n\n')
     if errs or enc.returncode:
         part.unlink(missing_ok=True)
-        sys.exit(f'failed: {errs[:3]} encoder {enc.returncode}')
+        sys.exit(f'failed: {list(dict.fromkeys(errs))[:3]} encoder {enc.returncode}')
     part.replace(video)
     if a.lufs is not None:
         i2, tp2 = lv.measure(video)[:2]
