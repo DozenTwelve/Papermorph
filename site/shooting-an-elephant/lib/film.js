@@ -2,8 +2,8 @@
    This is the book's own copy: its look is set in lib/book.css (colours) and lib/fonts.css; add the film's recurring
    pieces at the end. Every helper is a pure function of the beat clock, so pause, seek, ?beat=N&t=S and export.py agree.
    Pictures are img/<name>.webp with their sizes in ART (img/art.js, from prep.py); traced drawings are LINES (lib/lines.js,
-   from trace.py); clips are FRAMES (img/frames.js, from frames.py). The fonts must be loaded before boot(): words are
-   measured on a canvas (chapter.html does this). */
+   from trace.py); clips are FRAMES (img/frames.js, from frames.py), or a film clip played live (clip(): img/<name>.mp4).
+   The fonts must be loaded before boot(): words are measured on a canvas (chapter.html does this). */
 'use strict';
 /* ---------- the look ---------- */
 // titles and key words; quotes and captions. Neither face has Arabic letters: an Arabic word takes the face after it
@@ -254,17 +254,6 @@ function along(pts, q) {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
 
-// a picture with its credit or name under it, and a quote typed beside it (an epigraph): portrait left, the quote large
-function epigraph(p, name, who, lines, tin, tq, tq1, tout) {
-  const g = G(p, {});
-  pic(g, name, { x: 330, y: 430, h: 440, r: -2, at: tin, from: [-500, 0] });
-  tag(g, who, 330, 690, tin + .5, { anchor: 'middle', size: 30, fill: CREAM });
-  say(g, lines, 620, 330, tq, tq1, { size: 62 });
-  if (tout !== undefined) tw(g, { x: -200, o: 0 }, tout, .7, io);
-  return g;
-}
-
-/* ---------- this film's own pieces ---------- */
 // a video clip (img/<name>.mp4, muted) on the beat clock: it plays while the film plays and follows every pause and seek;
 // held on its last frame after it ends. shortcut: export.py seeks frame by frame without waiting for the video to decode,
 // so an exported clip may lag a frame; check the export, and render the clip as frames if it shows.
@@ -301,6 +290,17 @@ function clip(p, name, D, { x = 800, y = 450, w = 1600, h = 900, at = 0, o = 1, 
   return g;
 }
 
+// a picture with its credit or name under it, and a quote typed beside it (an epigraph): portrait left, the quote large
+function epigraph(p, name, who, lines, tin, tq, tq1, tout) {
+  const g = G(p, {});
+  pic(g, name, { x: 330, y: 430, h: 440, r: -2, at: tin, from: [-500, 0] });
+  tag(g, who, 330, 690, tin + .5, { anchor: 'middle', size: 30, fill: CREAM });
+  say(g, lines, 620, 330, tq, tq1, { size: 62 });
+  if (tout !== undefined) tw(g, { x: -200, o: 0 }, tout, .7, io);
+  return g;
+}
+
+/* ---------- this film's own pieces ---------- */
 // where the reader aimed before firing: the sight's picture follows the mouse (heavily, as a rifle does) until the
 // first click, and the shot keeps that aim on every replay of the opening
 const AIM = { x: 0, y: 0, tx: 0, ty: 0, lim: [260, 170] };

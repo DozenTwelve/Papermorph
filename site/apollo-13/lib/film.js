@@ -2,8 +2,8 @@
    This is the book's own copy: its look is set in lib/book.css (colours) and lib/fonts.css; add the film's recurring
    pieces at the end. Every helper is a pure function of the beat clock, so pause, seek, ?beat=N&t=S and export.py agree.
    Pictures are img/<name>.webp with their sizes in ART (img/art.js, from prep.py); traced drawings are LINES (lib/lines.js,
-   from trace.py); clips are FRAMES (img/frames.js, from frames.py). The fonts must be loaded before boot(): words are
-   measured on a canvas (chapter.html does this). */
+   from trace.py); clips are FRAMES (img/frames.js, from frames.py), or a film clip played live (clip(): img/<name>.mp4).
+   The fonts must be loaded before boot(): words are measured on a canvas (chapter.html does this). */
 'use strict';
 /* ---------- the look ---------- */
 // titles and key words; quotes and captions. Neither face has Arabic letters: an Arabic word takes the face after it
@@ -252,6 +252,42 @@ function along(pts, q) {
   while (i < seg.length - 1 && d > seg[i]) d -= seg[i++];
   const f = seg[i] ? d / seg[i] : 0, a = pts[i], b = pts[i + 1];
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+
+// a video clip (img/<name>.mp4, muted) on the beat clock: it plays while the film plays and follows every pause and seek;
+// held on its last frame after it ends. shortcut: export.py seeks frame by frame without waiting for the video to decode,
+// so an exported clip may lag a frame; check the export, and render the clip as frames if it shows.
+function clip(p, name, D, { x = 800, y = 450, w = 1600, h = 900, at = 0, o = 1, dur = .8 } = {}) {
+  const g = G(p, { x, y, o: 0 });
+  const fo = mk('foreignObject', { x: -w / 2, y: -h / 2, width: w, height: h }, g);
+  const v = document.createElement('video');
+  Object.assign(v, { src: `../img/${name}.mp4`, muted: true, playsInline: true, preload: 'auto' });
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  v.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover';
+  fo.appendChild(v);
+  clockRun(t => {
+    const want = Math.max(0, Math.min((v.duration || 1e4) - .05, t - at));
+    const running = P.playing && !P.waiting && t >= at && want < (v.duration || 1e4) - .05;
+    if (running) {
+      if (v.paused) v.play().catch(() => {});
+      v.playbackRate = P.rate;
+      if (Math.abs(v.currentTime - want) > .25) v.currentTime = want;
+    } else {
+      if (!v.paused) v.pause();
+      if (Math.abs(v.currentTime - want) > .04) v.currentTime = want;
+    }
+  }, D, { tail: true });
+  // the beat clock stops while the film is paused, so the clock alone cannot stop the video: watch it every frame,
+  // and let it go once a seek has rebuilt the scene and taken it off the page
+  const watch = () => {
+    if (!v.isConnected) { v.pause(); v.removeAttribute('src'); v.load(); return; }
+    if ((!P.playing || P.waiting) && !v.paused) v.pause();
+    requestAnimationFrame(watch);
+  };
+  requestAnimationFrame(watch);
+  tw(g, { o }, at, dur, lin);
+  g._x = x; g._y = y; g._w = w; g._h = h;
+  return g;
 }
 
 // a picture with its credit or name under it, and a quote typed beside it (an epigraph): portrait left, the quote large
