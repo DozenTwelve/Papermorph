@@ -116,8 +116,8 @@ const BEATS = [
     mapLabels(p, M, [['Leiden', -1, m('east') - .2, 'l'], ['Amsterdam', .6, m('east') - .2], ['Danzig', m('baltic'), m('east') - .2]], D);
     inkRoute(p, M, [CITIES.Danzig, [12, 56], [8, 57.5], [5, 54], AMS], m('baltic'), 1.1, D);
     inkRoute(p, M, SPICE, m('east') + .3, 2.2, D);
-    const s = pic(p, 'ships', { x: 1210, y: 640, h: 360, r: 1, at: .4, from: [300, 0] });
-    mtag(p, 'Dutch ships, Hendrick Vroom, c. 1630', 1210, 860, .9, m('east') - .4);
+    const s = pic(p, 'ships', { x: 1210, y: 590, h: 360, r: 1, at: .4, from: [300, 0] });
+    mtag(p, 'Dutch ships, Hendrick Vroom, c. 1630', 1210, 806, .9, m('east') - .4);
     hide(s, m('east') - .4, .5);
     const gp = M.xy([16, 57], m('baltic') + .8) || [700, 300];
     const g = band(p, 'Grain', gp[0], gp[1] - 30, m('baltic') + .3, { size: 50 }); hide(g, m('east'), .4);
@@ -129,7 +129,7 @@ const BEATS = [
   ['broken', 'Broken tulips', (m, D) => {
     const p = panel(0);
     const g = pic(p, 'semper', { x: 800, y: 400, h: 740, at: .1, from: [0, 30] });
-    closeups(p, g, 'semper', [['broken', .45, .22, 'Broken', 3], ['semper', .5, .3, 'Semper Augustus', 3], ['virus', .55, .16, 'A virus', 3.6]], m, m('few') - .5, { x: 640, y: 400 });
+    closeups(p, g, 'semper', [['broken', .5, .22, 'Broken', 3], ['semper', .5, .3, 'Semper Augustus', 3], ['virus', .5, .184, 'A virus', 3.6]], m, m('few') - .5, { x: 640, y: 400 });
     const v = pic(p, 'viceroy', { x: 1180, y: 380, h: 600, r: 3, at: m('few') - .2, from: [400, 0] });
     tag(p, 'the Viceroy, 1637', 1180, 720, m('few') + .3, { anchor: 'middle', size: 28, fill: CREAM });
     tag(p, 'Semper Augustus, before 1640', 640, 800, m('few') + .3, { anchor: 'middle', size: 26, fill: CREAM });
@@ -218,8 +218,8 @@ const BEATS = [
     const bt = tag(p, 'Satire on tulip mania, Jan Brueghel the Younger, c. 1640', 800, 800, m('monkeys') + .4, { anchor: 'middle', size: 28, fill: CREAM });
     hide(bt, m('mackay') - .5, .3);
     leave(b, m('mackay') - .5, 500, 0, .8);
-    pic(p, 'mackay', { x: 420, y: 440, h: 700, r: -2, at: m('mackay') - .3, from: [-400, 0] });
-    tag(p, 'Charles Mackay, 1841', 420, 830, m('mackay') + .3, { anchor: 'middle', size: 28, fill: CREAM });
+    pic(p, 'mackay', { x: 420, y: 410, h: 660, r: -2, at: m('mackay') - .3, from: [-400, 0] });
+    tag(p, 'Charles Mackay, 1841', 420, 790, m('mackay') + .3, { anchor: 'middle', size: 28, fill: CREAM });
     band(p, 'An onion?', 1110, 380, m('onion'), { size: 84, sub: 'a sailor\'s breakfast, in Mackay' });
     band(p, 'Legend', 1110, 620, m('beggary') + .2, { size: 84 });
   }],
