@@ -86,7 +86,7 @@ A map earns its place when the narration talks about where (the Rhine, the leper
 
 ## Voice and music
 
-The mechanics are in [core/sound.md](../core/sound.md). For films:
+The mechanics are in [core/sound.md](../core/sound.md) and [effects-and-music.md](effects-and-music.md). For films:
 
 - **The narrator carries the film**, so offer both kinds by ear: free voices (Edge, or Kokoro, local) and ElevenLabs v4 (`eleven.py`, paid, [core/style.md](../core/style.md#paid-steps)), the accepted voice on the films so far. Characters can have their own voices for a line or a laugh (the Fool's giggle, a king's edict).
 - **Every clip at −14 LUFS** ([core/sound.md](../core/sound.md#levels)); a series that speaks faster than the voice's own pace (*The Pandemic*'s narrator at ×1.1) sets `"tempo"` in each narration file.
