@@ -108,7 +108,7 @@ function wavesStage(p, D, keys) {
   ['2021-01-04', '2022-01-03'].forEach(d => {
     const x = X(iOf(d));
     mk('path', { d: `M${x} 560V860`, stroke: '#b9ad94', 'stroke-width': 1, 'stroke-dasharray': '4 4' }, g);
-    T(g, d.slice(0, 4), { x: x + 8, y: 882, size: 20, fill: '#6a6258', font: SER });
+    T(g, d.slice(0, 4), { x: x + 8, y: 704, size: 20, fill: '#6a6258', font: SER });
   });
   T(g, 'Our World in Data · 7-day averages', { x: X1, y: 556, size: 16, fill: '#6a6258', font: SER, anchor: 'end' });
   const dt = dateTag(g, '', 0, { fill: MAPINK }), fmt = d => new Date(Date.parse(d)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).toUpperCase();
@@ -539,8 +539,8 @@ const BEATS = [
       });
     }, D, { tail: true });
     cam.to({ x: -60, y: -10, z: 1.05 }, r1 + .2, b1 - r1 - .2, soft);
-    counter(all, 800, 820, 0, 300000, m('k300') - .2, 1.6, { size: 96, fill: MAPINK, font: KEY, weight: 600 });
-    tag(all, 'left Wuhan by train before 10 a.m.', 800, 860, m('k300') + .5, { anchor: 'middle', size: 28, fill: MAPINK });
+    counter(all, 800, 755, 0, 300000, m('k300') - .2, 1.6, { size: 96, fill: MAPINK, font: KEY, weight: 600 });
+    tag(all, 'left Wuhan by train before 10 a.m.', 800, 795, m('k300') + .5, { anchor: 'middle', size: 28, fill: MAPINK });
   }],
 
   // 5. Locked, too late: the frozen trains arrive; the world; the doctor
@@ -822,7 +822,7 @@ const BEATS = [
         put(g, { x: bg[0] + (x - bg[0]) * soft(q), y: bg[1] + (y - bg[1]) * soft(q), r: Math.atan2(y - bg[1], x - bg[0]) * 180 / Math.PI, s: 1.7 / z, o: on ? 1 : 0 });
       }));
     }, D, { tail: true });
-    const ac = chipLabel(p, 'Army trucks take the dead to other cities', 800, 830, m('army') + .4, { anchor: 'middle', size: 30, fill: MAPINK });
+    const ac = chipLabel(p, 'Army trucks take the dead to other cities', 800, 790, m('army') + .4, { anchor: 'middle', size: 30, fill: MAPINK });
     hide(ac, m('mar19') - .3, .3);
     DEST.forEach((c, k) => { const l = trackLabel(p, cam, ['Bologna', 'Modena', 'Ferrara', 'Parma'][k], c, m('army') + 1 + k * .2, D, { size: 20, dy: 26 }); hide(l, m('mar19') - .3, .3); });
     const dt = dateTag(p, 'March 2020', .3, { fill: MAPINK }), dtx = dt.lastChild;
@@ -1050,7 +1050,7 @@ const BEATS = [
     cam.to({ z: 1.04 }, 0, m('china'), lin);
     cam.to({ x: 800 - W / 4, y: 400, z: 1.55 }, m('china') - .3, .9, soft);
     cam.to({ x: 800 + W / 4, y: 400, z: 1.55 }, m('fall') - .4, .9, soft);
-    tag(p, 'Nitrogen dioxide over China · NASA Earth Observatory, ESA Sentinel-5P data, public domain', 800, 880, .4, { anchor: 'middle', size: 17, fill: MAPINK });
+    tag(p, 'Nitrogen dioxide over China · NASA Earth Observatory, ESA Sentinel-5P data, public domain', 800, 34, .4, { anchor: 'middle', size: 17, fill: MAPINK });
     const f = G(p, { o: 0 });
     mk('rect', { x: 1150, y: 680, width: 380, height: 120, fill: CHAR }, f);
     T(f, '−50%', { x: 1340, y: 752, size: 64, fill: CREAM, font: KEY, weight: 600, anchor: 'middle' });
@@ -1155,13 +1155,13 @@ const BEATS = [
     prog(() => { l0.textContent = 'CONFIRMED DEATHS, TO 2026'; }, m('seven') - .2, 0, lin);
     // the counted: 71 dots, filled one after another
     dots.slice(0, 71).forEach((d, i) => { d.setAttribute('fill', RED); d.setAttribute('stroke', 'none'); tw(d, { o: 1 }, m('seven') + .2 + i * .02, .1, lin); });
-    tag(p, 'one dot: 100,000 people', 320, 860, m('seven') + 1.2, { size: 20 });
+    tag(p, 'one dot: 100,000 people', 320, 740, m('seven') + 1.2, { size: 20 });
     // the estimate, 18.5 to 35.2 million: ghosts out to 352, the likeliest 274 more solid
     dots.slice(71).forEach((d, i) => tw(d, { o: i + 71 < 185 ? .8 : .4 }, m('estimate') + i * .006, .15, lin));
     prog(() => { n0.textContent = '18.5 – 35.2 MILLION'; l0.textContent = 'ESTIMATED DEATHS'; }, m('estimate'), 0, lin);
     dots.slice(71, 274).forEach((d, i) => { st(d).c_fill = CHAR; d.setAttribute('fill', CHAR); tw(d, { c_fill: '#7a2a22', o: 1 }, m('likely') + i * .004, .2, lin); });
     prog(() => { n0.textContent = '≈ 27 MILLION'; l0.textContent = 'THE LIKELIEST ESTIMATE'; }, m('likely'), 0, lin);
-    tag(p, 'confirmed: as of 2026 · estimate: excess deaths, The Economist, to January 2024 · via Wikipedia', 1280, 860, m('estimate') + .4, { anchor: 'end', size: 18 });
+    tag(p, 'confirmed: as of 2026 · estimate: excess deaths, The Economist, to January 2024 · via Wikipedia', 1280, 740, m('estimate') + .4, { anchor: 'end', size: 18 });
   }, { pre: 2 }],
 
   // 25. The risk by age, on one honest scale: 0.002 % is a line too thin to see, 15 % runs off the top
@@ -1169,7 +1169,7 @@ const BEATS = [
     const p = panel(0);
     ground(p, MAPLAND); paperTop(p, .4);
     T(p, 'RISK OF DYING ONCE INFECTED, BY AGE', { x: 800, y: 110, size: 30, fill: MAPINK, font: KEY, weight: 500, anchor: 'middle' }).setAttribute('letter-spacing', '.14em');
-    const A = [[10, .002, '2 in 100,000'], [25, .01, ''], [55, .4, ''], [65, 1.4, ''], [75, 4.6, ''], [85, 15, '15 in 100']], B = 800, HM = 600;
+    const A = [[10, .002, '2 in 100,000'], [25, .01, ''], [55, .4, ''], [65, 1.4, ''], [75, 4.6, ''], [85, 15, '15 in 100']], B = 740, HM = 540;
     const tOf = i => i === 0 ? m('ten') : i === 5 ? m('eightyfive') : m('ten') + 1.5 + (i - 1) * .8;
     A.forEach(([age, v, say], i) => {
       const x = 340 + i * 190, h = HM * v / 15, t0 = tOf(i);
@@ -1184,7 +1184,7 @@ const BEATS = [
     T(p, 'age', { x: 220, y: B + 46, size: 24, fill: '#6a6258', font: SER });
     const x7 = T(p, '× 7,500', { x: 820, y: 330, size: 96, fill: RED, font: KEY, weight: 600, anchor: 'middle', o: 0 });
     tw(x7, { o: 1 }, m('times') - .1, .3);
-    tag(p, 'infection fatality ratio · Wikipedia', 1380, 890, .5, { anchor: 'end', size: 18, fill: '#6a6258' });
+    tag(p, 'infection fatality ratio · Wikipedia', 800, 148, .5, { anchor: 'middle', size: 18, fill: '#6a6258' });
   }],
 
   // 26. The lives the vaccines saved: blue dots below the same grid, the dead above it dimmed
@@ -1199,7 +1199,7 @@ const BEATS = [
     const l = T(p, 'MORE DEATHS, WITHOUT VACCINES: DECEMBER 2020 TO DECEMBER 2021', { x: 800, y: 254, size: 24, fill: CREAM, font: KEY, weight: 500, anchor: 'middle', o: 0 });
     l.setAttribute('letter-spacing', '.12em');
     [n, l].forEach(e => tw(e, { o: 1 }, m('vax') + .3, .3));
-    tag(p, 'one dot: 100,000 people · June 2022 study, via Wikipedia', 320, 885, m('fourteen') + .4, { size: 20 });
+    tag(p, 'one dot: 100,000 people · June 2022 study, via Wikipedia', 320, 298, m('fourteen') + .4, { size: 20 });
   }],
 
   // 27. The emergency ends; what many heard; the correction; then the countries go dark one by one
