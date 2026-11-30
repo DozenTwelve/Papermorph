@@ -25,7 +25,7 @@ const OPEN_PRE = 5;
 // the confined, one figure per word (inmates), then small in the lower half (idle); without m, all shown at once
 const INMATES = [['beg', 'beggars', 'callot1'], ['unemp', 'the unemployed', 'callot2'], ['vag', 'vagrants', 'callot3'],
   ['pros', 'prostitutes', 'callot4'], ['blas', 'blasphemers', 'callot1'], ['old', 'the old', 'callot2'], ['mad', 'the mad', 'fool-1656']];
-const ROW_SMALL = { s: .55, x: 800 * .45, y: 735 - 470 * .55 };   // scaled about the stage origin: centre (800, 470) lands at (800, 735)
+const ROW_SMALL = { s: .55, x: 800 * .45, y: 650 - 470 * .55 };   // scaled about the stage origin: centre (800, 470) lands at (800, 650), its names above the captions
 function inmatesRow(p, m) {
   const row = G(p, {});
   INMATES.forEach(([mark, label, img], i) => {
@@ -57,7 +57,7 @@ const BEATS = [
     const p = panel(0);
     const b = pic(p, 'bosch', { x: 620, y: 470, h: 800, at: .1, from: [0, 900], dur: 1.2 });
     push(b, 1.3, D + .6, 1.08, 0, -30);
-    tag(p, 'Hieronymus Bosch, The Ship of Fools, c. 1500', 1080, 820, m('bosch'));
+    tag(p, 'Hieronymus Bosch, The Ship of Fools, c. 1500', 1080, 660, m('bosch'));
     key(p, 'Put them in a boat.', 1300, 360, m('boat'), { size: 60 });
     key(p, 'Let them drift.', 1300, 450, m('drift'), { size: 60, fill: HOT });
   }],
@@ -92,8 +92,8 @@ const BEATS = [
   ['thesis', 'The sane and the mad', (m, D) => {
     const p = panel(0);
     const top = tag(p, 'Pascal', 800, 115, 0, { anchor: 'middle', size: 34, fill: SOFT });
-    const bot = tag(p, 'Dostoevsky', 800, 835, 0, { anchor: 'middle', size: 34, fill: SOFT });
-    const r1 = line(p, 'M300 140H1300', .4, .9, 2), r2 = line(p, 'M300 790H1300', .6, .9, 2);
+    const bot = tag(p, 'Dostoevsky', 800, 795, 0, { anchor: 'middle', size: 34, fill: SOFT });
+    const r1 = line(p, 'M300 140H1300', .4, .9, 2), r2 = line(p, 'M300 750H1300', .6, .9, 2);
     const C = TIMINGS.thesis.cues;
     const mi = key(p, 'A history of mental illness', 800, 470, C[1][0] + .2, { size: 74 });
     const ms = strike(p, mi, 800, 470, C[1][0] + 2, 74);
@@ -103,10 +103,10 @@ const BEATS = [
     const l = line(p, 'M800 360V500', m('sane') + .6, .6, 3);
     [a, b, l, top, bot, r1, r2].forEach(e => hide(e, C[3][0] - .2, .6));
     // the timeline the fool will walk
-    line(p, 'M240 860H1360', C[3][0] + .2, 1.2, 2);
+    line(p, 'M240 790H1360', C[3][0] + .2, 1.2, 2);
     [['1400', 240], ['1500', 470], ['1656', 760], ['1790', 1020], ['1889', 1360]].forEach(([y, x], i) =>
-      tag(p, y, x, 840, C[3][0] + .4 + i * .2, { anchor: 'middle', size: 22 }));
-    pic(p, 'fool', { x: 300, y: 560, h: 520, at: m('fool') - .4, from: [0, 30], dur: .8 });
+      tag(p, y, x, 770, C[3][0] + .4 + i * .2, { anchor: 'middle', size: 22 }));
+    pic(p, 'fool', { x: 300, y: 490, h: 520, at: m('fool') - .4, from: [0, 30], dur: .8 });
   }],
 
   // 1. The empty leper house
@@ -116,8 +116,8 @@ const BEATS = [
     pic(p, 'leper', { x: 320, y: 480, h: 560, r: -2, at: .3, from: [-500, 0] });
     const ds = europe(p, .4);
     ds.el.forEach((e, i) => show(e, m('houses') + (i / ds.el.length) * 2.2, .3));
-    key(p, '19,000', 1090, 790, m('n'), { size: 120, fill: HOT });
-    tag(p, 'leper houses in Christendom, by one medieval count', 1090, 840, m('n') + .5, { anchor: 'middle' });
+    key(p, '19,000', 1090, 765, m('n'), { size: 110, fill: HOT });
+    tag(p, 'leper houses in Christendom, by one medieval count', 1090, 805, m('n') + .5, { anchor: 'middle' });
   }],
   ['outside', 'Outside the walls', (m, D) => {
     const p = panel(0);
@@ -141,10 +141,10 @@ const BEATS = [
   ['remain', 'The place of exclusion', (m, D) => {
     const p = panel(0);
     const C = TIMINGS.remain.cues;
-    const h = pic(p, 'leper-house', { x: 640, y: 430, h: 560 });
+    const h = pic(p, 'leper-house', { x: 640, y: 400, h: 560 });
     push(h, 0, D + .6, 1.06, 0, 10);
-    tag(p, 'the buildings remained', 640, 790, m('bld'), { anchor: 'middle', size: 34, fill: CREAM });
-    say(p, ['and the habit of mind that built them'], 640, 850, C[2][0] + .2, C[2][0] + 2.2, { size: 40, anchor: 'middle', fill: SOFT });
+    tag(p, 'the buildings remained', 640, 750, m('bld'), { anchor: 'middle', size: 34, fill: CREAM });
+    say(p, ['and the habit of mind that built them'], 640, 805, C[2][0] + .2, C[2][0] + 2.2, { size: 40, anchor: 'middle', fill: SOFT });
     const lep = pic(p, 'leper', { x: 1300, y: 450, h: 300, at: C[2][0] + 1.5, from: [0, 30] });
     const hand = pic(p, 'hand', { x: 1080, y: 420, h: 130, at: m('push') - .6, from: [-160, 0], dur: .6 });
     tw(hand, { x: 1260 }, m('push') + .1, .35, io);
@@ -166,9 +166,9 @@ const BEATS = [
   }],
   ['brant', 'Brant', (m, D) => {
     const p = panel(0);
-    pic(p, 'brant-title', { x: 300, y: 450, h: 640, r: -3, at: m('brant') - .3, from: [0, 700], dur: 1 });
+    pic(p, 'brant-title', { x: 300, y: 430, h: 640, r: -3, at: m('brant') - .3, from: [0, 700], dur: 1 });
     sfx('brant', m('brant') + .2, 'page', .5);
-    tag(p, 'Sebastian Brant, Das Narrenschiff, Basel 1494', 300, 820, m('brant') + 1, { anchor: 'middle', size: 26 });
+    tag(p, 'Sebastian Brant, Das Narrenschiff, Basel 1494', 300, 795, m('brant') + 1, { anchor: 'middle', size: 26 });
     const w = pic(p, 'nar-1549', { x: 1040, y: 470, w: 960, r: 2, at: m('greedy') - 1.7, from: [0, 700], dur: .9 });
     sfx('brant', m('greedy') - 1.3, 'page', .5);
     // a close-up on each fool as he is named (points measured on a grid over the woodcut)
@@ -235,11 +235,11 @@ const BEATS = [
     balloon(g, 780, 230, 360, 150, 700, 430, m('say') - .2);
     say(g, ['…'], 960, 320, m('say') + .3, m('say') + .3, { size: 60, anchor: 'middle' });
     tw(g, { o: 0, x: -200 }, m('lear') - .9, .6);
-    pic(p, 'lear', { x: 440, y: 440, h: 600, r: -3, at: m('lear') - .4, from: [-600, 0] });
-    tag(p, 'King Lear and his Fool', 440, 790, m('lear') + .5, { anchor: 'middle', size: 28 });
-    pic(p, 'folly', { x: 1150, y: 440, h: 600, r: 3, at: m('folly') - .4, from: [600, 0] });
-    tag(p, 'Erasmus, The Praise of Folly, 1511', 1150, 790, m('folly') + .5, { anchor: 'middle', size: 28 });
-    say(p, ['and the wise look ridiculous'], 800, 860, m('rid'), m('rid') + 1.2, { size: 54, anchor: 'middle', fill: HOT });
+    pic(p, 'lear', { x: 440, y: 390, h: 560, r: -3, at: m('lear') - .4, from: [-600, 0] });
+    tag(p, 'King Lear and his Fool', 440, 720, m('lear') + .5, { anchor: 'middle', size: 28 });
+    pic(p, 'folly', { x: 1150, y: 390, h: 560, r: 3, at: m('folly') - .4, from: [600, 0] });
+    tag(p, 'Erasmus, The Praise of Folly, 1511', 1150, 720, m('folly') + .5, { anchor: 'middle', size: 28 });
+    say(p, ['and the wise look ridiculous'], 800, 790, m('rid'), m('rid') + 1.2, { size: 54, anchor: 'middle', fill: HOT });
   }],
   ['voice', 'Still talking', (m, D) => {
     const p = panel(0);
@@ -365,8 +365,8 @@ const BEATS = [
     tw(dark, { o: .5 }, m('beasts') - .3, .5, out);
     tw(b, { s: 1.22 }, m('beasts') - .2, .35, out);   // the bars lunge
     prog(q => put(b, { x: 800 + 9 * Math.sin(q * 70) * (1 - q), y: 430 + 5 * Math.sin(q * 53) * (1 - q) }), m('beasts') - .2, 1.2, lin);
-    const k = key(p, 'Beasts', 800, 868, m('beasts'), { size: 120, fill: HOT });
-    prog(q => put(k, { x: 800 + 2.5 * Math.sin(q * 160), y: 868 + 1.5 * Math.sin(q * 117) }), m('beasts') + .5, 2.2, lin);
+    const k = key(p, 'Beasts', 800, 810, m('beasts'), { size: 120, fill: HOT });
+    prog(q => put(k, { x: 800 + 2.5 * Math.sin(q * 160), y: 810 + 1.5 * Math.sin(q * 117) }), m('beasts') + .5, 2.2, lin);
     prog(() => {}, D, 1.8, lin);   // the growl dies away before the next beat
   }],
   ['chains', 'Chained', (m, D) => {
@@ -374,9 +374,9 @@ const BEATS = [
     // the chained fool comes alive (Kling 3.0 image-to-video from fool-1735, books/madness/art/video): he looks up, tugs the
     // chain twice, lets go and sinks his head onto his knees, then holds that last frame
     const go = m('chain') + .4;
-    anim(p, 'chained', { x: 440, y: 450, size: 690, at: m('chain') - .5, t0: go, D });
+    anim(p, 'chained', { x: 440, y: 430, size: 690, at: m('chain') - .5, t0: go, D });
     sfx('chains', go + 1.5, 'chain', .7); sfx('chains', go + 2.6, 'chain', .5);
-    tag(p, 'sleeping on straw, fed through bars', 440, 840, m('straw'), { anchor: 'middle', size: 30 });
+    tag(p, 'sleeping on straw, fed through bars', 440, 800, m('straw'), { anchor: 'middle', size: 30 });
     pic(p, 'norris', { x: 1180, y: 430, h: 640, r: 2, at: m('norris') - .3, from: [500, 0] });
     tag(p, 'James Norris, Bethlem, 1815', 1180, 800, m('norris') + .5, { anchor: 'middle' });
   }],
@@ -415,14 +415,14 @@ const BEATS = [
   }],
   ['watched', 'A spectacle', (m, D) => {
     const p = panel(0);
-    pic(p, 'fool-1735', { x: 800, y: 470, h: 440 });
-    line(p, 'M520 700H1080', .1, .6, 3);
-    tag(p, 'silent, but visible', 800, 760, m('visible'), { anchor: 'middle', size: 36, fill: CREAM });
+    pic(p, 'fool-1735', { x: 800, y: 430, h: 440 });
+    line(p, 'M520 660H1080', .1, .6, 3);
+    tag(p, 'silent, but visible', 800, 715, m('visible'), { anchor: 'middle', size: 36, fill: CREAM });
     const R = rng(5);
     [[330, 230], [1270, 230], [250, 480], [1350, 480], [520, 110], [1080, 110]].forEach(([x, y], i) =>
       pic(p, 'eye', { x, y, h: 90, r: (R() - .5) * 20, at: m('watched') + i * .25, from: [0, 0], dur: .4 }));
-    say(p, ['Look at them,'], 790, 850, m('look'), m('look') + .8, { size: 54, anchor: 'end' });
-    say(p, ['and you are not one of them.'], 810, 850, m('not') - .8, m('not') + .6, { size: 54, fill: HOT });
+    say(p, ['Look at them,'], 790, 790, m('look'), m('look') + .8, { size: 54, anchor: 'end' });
+    say(p, ['and you are not one of them.'], 810, 790, m('not') - .8, m('not') + .6, { size: 54, fill: HOT });
   }],
 
   // 5. Unchained
@@ -486,7 +486,7 @@ const BEATS = [
     const C = TIMINGS.tea.cues;
     // the fools at their best behaviour (image model, after the 1790s fool), the guard watching from the door
     const g = pic(p, 'tea-party', { x: 800, y: 400, w: 1180, at: m('tea') - .5, from: [0, 60] });
-    const dr = say(p, ['dress in your best clothes', 'and behave impeccably'], 800, 760, m('imp') - 2.2, m('imp') + .8, { size: 54, anchor: 'middle' });
+    const dr = say(p, ['dress in your best clothes', 'and behave impeccably'], 800, 690, m('imp') - 2.2, m('imp') + .8, { size: 48, anchor: 'middle' });
     hide(dr, C[1][0] + .4, .4);
     const at = { door: C[1][0] + .6, inside: m('inside') - .1 };
     closeups(p, g, 'tea-party', [['door', .9, .3, 'the guard at the door', 2.4], ['inside', .19, .27, 'inside his own head', 2.8]],
@@ -532,7 +532,7 @@ const BEATS = [
     const p = panel(0);
     dateChip(p, '1819', 'Goya');
     pic(p, 'goya', { x: 560, y: 450, h: 640, r: -2, at: m('goya') - .3, from: [-600, 0] });
-    tag(p, 'Francisco Goya, The Madhouse, 1812–19', 560, 820, m('goya') + .6, { anchor: 'middle' });
+    tag(p, 'Francisco Goya, The Madhouse, 1812–19', 560, 795, m('goya') + .6, { anchor: 'middle' });
     pic(p, 'fool-goya', { x: 1230, y: 470, h: 600, r: 3, at: m('night') - .2, from: [600, 0] });
   }],
   ['nietzsche', 'Nietzsche', (m, D) => {
@@ -572,10 +572,10 @@ const BEATS = [
     const p = panel(0);
     const C = TIMINGS.question.cues;
     traced(p, 'mf-smoke', { x: 430, y: 500, h: 640, at: .2 });
-    pic(p, 'fool-vangogh', { x: 1150, y: 410, h: 600, r: 2, at: .6, from: [500, 0] });
+    pic(p, 'fool-vangogh', { x: 1150, y: 385, h: 600, r: 2, at: .6, from: [500, 0] });
     key(p, '?', 800, 300, m('quest'), { size: 140, fill: HOT });
     tag(p, 'the work interrupts us', 800, 380, C[1][0] + .2, { anchor: 'middle', size: 36, fill: CREAM });
-    say(p, ['the world must justify', 'itself before madness'], 1150, 800, m('just'), D, { size: 46, anchor: 'middle', fill: HOT });
+    say(p, ['the world must justify', 'itself before madness'], 1150, 740, m('just'), D, { size: 46, anchor: 'middle', fill: HOT });
   }],
   ['pascal2', 'Back to Pascal', (m, D) => {
     const p = panel(0);
