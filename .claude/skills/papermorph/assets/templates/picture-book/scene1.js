@@ -18,7 +18,7 @@ function scene1(p, D, m) {
   // (audio/en/w-<word>.mp3), so list the background's people too, not only what is asked for.
   THINGS1 = [{ g: cat.g, word: 'cat' }, { g: dad.g, word: 'dad' }, { g: kid.g, word: 'kid' }];
   sfx('scene1', 0, 'room', .4, { loop: true });          // a bed: room tone laid again and again to the scene's end,
-                                                         // through the find stop's wait too (sound.md)
+                                                         // through the find stop's wait too (films/effects-and-music.md)
   sfx('scene1', .3, 'knock');                            // audio/sfx/knock.mp3 (SKILL/scripts/sfx.py)
   const enter = clipAt('scene1', PRE1, 's02');           // when the kid's first line starts
   // a word inside a line: m('line.mark') is the beat-clock time of [[mark]] in that line (pre and the line's place in

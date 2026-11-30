@@ -52,7 +52,7 @@ mix: every caption line against what sounds under it at the levels the page play
 it), the looping effect beds and the one-shot effects, each in dB under the line's voice, and the music and beds
 together. The one fault it flags is a voice that may not be heard: the music and beds together within 4 dB of the line
 (the approved Little Horse's closest lines sit 5 dB clear), or an effect's loudest moment within 6 dB of the line's.
-Where the music and the beds sit inside that is taste (references/core/sound.md gives the reference films' figures),
+Where the music and the beds sit inside that is taste (references/films/effects-and-music.md gives the reference films' figures),
 so the columns are printed and not judged. A line under 1 s is measured over its first second, its voice by its
 loudest window, so a one-word line is measured on the word, not the quiet after it. Prints the medians, the closest
 line and how much the music rises between the lines; effects due past their beat's end, which never play, are named.
@@ -378,7 +378,7 @@ def gaps(a):
 
 # The one test is that the voice stays clear: the music and the beds together sit at least CLEAR dB under the line, and
 # an effect's loudest moment at least UNDER_FX under the line's loudest. Where the music and a bed sit inside that is
-# taste (sound.md's starting figures), not a fault: the approved Little Horse runs its river 9 to 15 dB under the voice, and its closest lines (a question
+# taste (effects-and-music.md's starting figures), not a fault: the approved Little Horse runs its river 9 to 15 dB under the voice, and its closest lines (a question
 # over the river) sit 5 dB clear of music and river together and are heard.
 CLEAR, UNDER_FX = 4, 6
 
@@ -463,7 +463,7 @@ def mix(a):
     print(f"; music between the lines {gap_mu - line_mu:+.1f} dB against under them" if gap_mu is not None and line_mu is not None else "")
     print(f"{flags} lines flagged (the music and beds together less than {CLEAR} dB under the voice, or an effect's loudest "
           f"moment within {UNDER_FX} dB of the line's): a flagged line may be hard to follow, so listen to it; the rest is "
-          "a matter of taste, where sound.md's figures are where the reference films sit")
+          "a matter of taste, where effects-and-music.md's figures are where the reference films sit")
     if lost: print(f"effects due past their beat's end, which never play: {', '.join(lost)}")
     return rows
 
