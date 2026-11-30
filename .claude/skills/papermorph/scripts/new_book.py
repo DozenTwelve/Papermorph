@@ -234,7 +234,9 @@ def start(a, root, ch, site, work, content):
         print(f'  blender --background --factory-startup --python-exit-code 1 --python {q(work / "art" / "clay" / "scene.py")} -- --draft   # look at the PNGs, then again without --draft')
         print(f'  the chapter loads ../img/clay/clay.js and ../lib/clay.js after engine.js ({q(T / "clay" / "example.html")} shows a beat)')
     if a.maps:
-        print(f'  uv run --with pillow python3 {S}/geo.py {q(site / "img")} --globe {q(site / "lib")}')
+        print(f'  python3 {S}/geo.py {q(site / "img")}   # the paper map\'s data; add --regions, --detail as the film needs')
+        print(f'  uv run --with pillow python3 {S}/geo.py {q(site / "img")} --globe {q(site / "lib")}   # only if a beat uses the globe')
+        print('  then take the comment marks off the map lines in the chapter page')
     print(f'  python3 {S}/serve.py 8765 site   # then open http://localhost:8765/{a.book}/{ch}/')
     if a.kind == 'documentary':
         print(f'  after each download, the series page\'s credits: python3 {S}/commons.py credits {q(site / "index.html")} '

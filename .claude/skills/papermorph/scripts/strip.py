@@ -20,8 +20,9 @@ A whole-beat strip whose first frame is mostly one flat colour (a beat that swip
 frame at 0.2 s instead, labelled so, when its step is 0.2 s or more.
 Without --sheet each beat gets OUT/strip_<beat>.jpg (onion skins OUT/onion_<beat>.jpg, motion OUT/motion_<beat>.webp);
 a spec with moments or a range names them too, OUT/strip_<beat>_<moments>.jpg (strip_push_4..6.jpg), so a range
-never overwrites the whole beat's strip. Frames are labelled "beat t" and shown at 1/3 size, four
-a row. Firefox by default: it is the slowest common browser and the one to judge by. --url is where the book is served;
+never overwrites the whole beat's strip. Frames are labelled "beat t" in a grey band above each one, off the picture
+(a label on it read as the frame's edge showing), and shown at 1/3 size, four a row. Firefox by default: it is the
+slowest common browser and the one to judge by. --url is where the book is served;
 --query adds to the page's query (tags: the source and AI tags an upright film's export shows).
 """
 import argparse, asyncio, io, re, sys
@@ -29,6 +30,11 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 from browsers import IMAGES_READY, answers, exe, firefox
 from PIL import Image, ImageDraw
+
+def labelled(im, text):
+    """The frame under a grey band holding its label, so no label covers the picture or looks like part of it."""
+    out = Image.new("RGB", (im.width, im.height + 18), (70, 70, 70)); out.paste(im, (0, 18))
+    ImageDraw.Draw(out).text((6, 3), text, fill=(255, 230, 120)); return out
 
 def sheet(ims, path, cols=4):
     cols = min(cols, len(ims)); W, H = ims[0].size
@@ -114,14 +120,14 @@ async def main(a):
                 im = await shot(t, 3)
                 if k == 0 and not moments and st >= .2 and blank(im):   # empty until the first shot swipes or fades in
                     t = ts[0] = .2; im = await shot(t, 3)
-                raw.append(im.copy())
-                ImageDraw.Draw(im).text((6, 4), f"{bid} t={t:.2f}", fill=(255, 230, 120)); ims.append(im)
+                raw.append(im)
+                ims.append(labelled(im, f"{bid} t={t:.2f}"))
             if onion:
                 cuts = [f"{ts[k]:.2f}" for k in range(1, len(raw)) if mean_diff(raw[k - 1], raw[k]) > 30]
                 if cuts: print(f"  {bid}: the picture jumps at t={', '.join(cuts)} (a cut or a pan?): the onion skin blends "
                                "shots; give it the range of one shot, or @c for a pan")
                 skin = onion_skin([await shot(t, 2) for t in ts] if len(ts) > 1 else raw)
-                ImageDraw.Draw(skin).text((8, 6), f"{bid} onion t={ts[0]:.2f}..{ts[-1]:.2f}, {len(ts)} frames{', camera off' if cam['off'] else ''}", fill=(255, 230, 120))
+                skin = labelled(skin, f"{bid} onion t={ts[0]:.2f}..{ts[-1]:.2f}, {len(ts)} frames{', camera off' if cam['off'] else ''}")
                 skin.save(out / f"onion_{tag}.jpg", quality=86)
             if a.sheet: allims += ims
             else: sheet(ims, out / f"strip_{tag}.jpg")
