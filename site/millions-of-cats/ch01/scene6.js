@@ -21,7 +21,7 @@ function s6road(a) {   // [x, y, perspective scale] at arc length a along the ro
 
 function scene6(p, D) {
   const P = PRE6, T = t => P + t, W = m => markAt('scene6', P, 'n05b.' + m);
-  const out = pageTurn(p, 0, .6, 'out'), turn = pageTurn(p, D - .1, .6, 'in');
+  const out = pageTurn(p, 0, .45, 'out'), turn = pageTurn(p, D - .1, .45, 'in');
   const CUT = T(7.95);                              // page 16 -> page 17
   const paper = c => c.world.insertBefore(mk('rect', { x: -3000, y: -2000, width: 8000, height: 5000, fill: '#eee8d6' }), c.world.firstChild);
 

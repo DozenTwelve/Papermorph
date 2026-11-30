@@ -53,7 +53,7 @@ sfx('scene10', s10_C('n09c', 1.946), 'mew2', .3);
 
 function scene10(p, D) {
   const pk = (q, t, w = .2) => Math.max(0, 1 - Math.abs(q - t) / w);
-  const turnOut = pageTurn(p, 0, .6, 'out');
+  const turnOut = pageTurn(p, 0, .45, 'out');
 
   // ---- p22: the door, closer than scene9 ----
   const A = paperCam(p, 'p22', s10_CUTS[0][1]);
@@ -89,7 +89,7 @@ function scene10(p, D) {
   [s10_HUN, s10_THOU, s10_MIL, s10_BIL, s10_TRIL].forEach((t, i) => E.shake(t, .35, SH + i));
   s10_POP.filter(c => c.hero).forEach((c, i) => E.shake(c.pop, .25, 1.5 + i * .3));
 
-  const turn = pageTurn(p, D - .1, .6, 'in');
+  const turn = pageTurn(p, D - .1, .45, 'in');
   stopClock(D, (q, f) => {
     const dia = q < s10_CATEND, closeup = q >= bv[0][0] && q < s10_C('i5', 1.05);
     vis(A.root, dia); vis(B.root, closeup); vis(E.root, !dia && !closeup);

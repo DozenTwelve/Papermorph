@@ -33,7 +33,7 @@ function scene3(p, D) {
   const P = PRE3, T = (c, t = 0) => clipAt('scene3', P, c, t);
   const cam1 = paperCam(p, 'cathill'), cam2 = paperCam(p, 'refrain');
   cam2.world.insertBefore(mk('rect', { x: -3000, y: -2000, width: 8000, height: 5000, fill: '#eee8d6' }), cam2.world.firstChild);
-  const turn = pageTurn(p, D - .1, .6, 'in');
+  const turn = pageTurn(p, D - .1, .45, 'in');
 
   // ---- p08: the same picture scene2 ended on (its last framing), held in hush ----
   const hill = s3_hill(cam1);

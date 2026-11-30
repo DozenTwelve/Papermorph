@@ -11,7 +11,7 @@ for (let t = .7; t < 15.4; t += .95) sfx('scene12', +t.toFixed(2), 'tick', .3);
 sfx('scene12', s12_PEEP - .1, 'creak', .25);
 
 function scene12(p, D) {
-  const turnOut = pageTurn(p, 0, .6, 'out');
+  const turnOut = pageTurn(p, 0, .45, 'out');
   const cam = paperCam(p, 'p26', { x: 600, y: 480, z: 1.3 });
   cam.to({ x: 575, y: 470, z: 1.45 }, 1.5, s12_PEEP - 1.5 - .3)
     .to({ x: 550, y: 440, z: 1.95 }, s12_PEEP - .3, 1.6)
@@ -19,7 +19,7 @@ function scene12(p, D) {
   // the curtain the old man holds stirs in the draught, swaying from its rail (a layer lifted for this pass); the hand that holds it rides with it a little
   cam.move('curtain', q => `translate(700 253) skewX(${(1.1 * Math.sin(q * 1.3) + .5 * Math.sin(q * 3.1 + 1)).toFixed(2)}) translate(-700 -253)`);
   const at = pagePos('p26', 'pair26'), pair = cutPuppet(cam.stage, 'pair26');
-  const turn = pageTurn(p, D - .1, .6, 'in');
+  const turn = pageTurn(p, D - .1, .45, 'in');
   stopClock(D, (q, f) => {
     cam.apply(q, f);
     // still, breathing; a slow turn of the heads; on the peep both lean to the glass and look about; then frozen at the sight

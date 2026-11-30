@@ -19,7 +19,7 @@ function scene0(p, D) {
   const pg = SETS.title[0].page, fy = py => pg.wy + (py - pg.y0) * pg.s;   // a page y in world px: the flowers' feet
   const FL = [1695, 1640, 1610, 1555, 1525, 1545, 1580, 1620, 1680];
   FL.forEach((py, i) => cam.move('fl' + (i + 1), q => `translate(0 ${fy(py).toFixed(1)}) skewX(${(5 * Math.sin(q * 1.7 + i * 1.3) + 1.5 * Math.sin(q * 3.1 + i)).toFixed(2)}) translate(0 ${(-fy(py)).toFixed(1)})`));
-  const turn = pageTurn(p, D - .1, .6, 'in');
+  const turn = pageTurn(p, D - .1, .45, 'in');
   stopClock(D, (q, f) => {
     cam.apply(q, f);
     // The letters drop in from above with a bounce, landing on "Millions", then breathe a hair on their pins.

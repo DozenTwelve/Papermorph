@@ -13,7 +13,7 @@ function scene1(p, D) {
   mk('rect', { x: -500, y: -200, width: 2900, height: 1300, fill: '#eee8d6' }, cam.world).parentNode.insertBefore(cam.world.lastChild, cam.world.firstChild);   // paper behind the page: its cut-out edges never show the dark
   const man = cutPuppet(cam.stage, 'man5'), woman = cutPuppet(cam.stage, 'woman5');
   const M = pagePos('house', 'man5'), W = pagePos('house', 'woman5');
-  const th = thought(cam.stage, 1305, 535, 1560, 392, 88);
+  const th = thinkCloud(cam.stage, 1305, 535, 1560, 392, { r: 88 });
   const kit = cutPuppet(th.inside, 'cat8a');
   // Gág's pipe smoke is hidden (man5.smoke) and drawn live in her ink from the pipe's end; chimney smoke from her chimney.
   const pipeG = mk('g', {}, cam.stage), pipe = inkSmoke(pipeG, 0, 0, { size: 13, rise: 150, drift: 34, curl: 15, waves: 1.5, period: 2.1, ink: 2, seed: 2 });
@@ -22,7 +22,7 @@ function scene1(p, D) {
   // the flower bed sways from its foot (skew about the bed's bottom edge), each patch at its own pace
   [['bedL', 1460, 0], ['bedF', 1450, 1.9], ['bedR', 1340, 3.4]].forEach(([n, py, ph]) => cam.move(n, q =>
     `translate(0 ${wy(py).toFixed(1)}) skewX(${(5 * Math.sin(q * 1.8 + ph) + 1.6 * Math.sin(q * 3.3 + ph * 2)).toFixed(2)}) translate(0 ${(-wy(py)).toFixed(1)})`));
-  const turnOut = pageTurn(p, 0, .5, 'out'), turnIn = pageTurn(p, D - .1, .6, 'in');
+  const turnOut = pageTurn(p, 0, .45, 'out'), turnIn = pageTurn(p, D - .1, .45, 'in');
 
   // Times on the beat clock.
   const WALK = T(28.3), W1 = T(13.96), M1 = T(19.69), WB = T(22.87), MB = T(26.06);   // he sets off right after "my dear" (cut 3: no narrator tags after her line or his)

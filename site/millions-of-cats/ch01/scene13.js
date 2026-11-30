@@ -53,7 +53,7 @@ function s13_patch(parent) {
 }
 
 function scene13(p, D) {
-  const turnOut = pageTurn(p, 0, .6, 'out');
+  const turnOut = pageTurn(p, 0, .45, 'out');
   const T3 = s13_C('w11b', .945), T4 = s13_C('m11', -.1), T5 = s13_C('n11b', 2.668), T6 = s13_C('n11c', 0);   // shot cuts
   sfx('scene13', T4 + .15, 'whoosh', .25);
   sfx('scene13', s13_C('n11b', 3.482), 'mew3', .3);

@@ -71,7 +71,7 @@ function scene2(p, D) {
   //   // Gág's clouds drift to and fro (a steady drift would pull the spread's cut edge out of the sky)
   const pipeG = mk('g', {}, cam.stage), pipe = inkSmoke(pipeG, 0, 0, { size: 1.1, rise: 24, drift: 7, curl: 2.4, waves: 1.4, period: 1.6, ink: .7, seed: 4 });
   const cam1 = paperCam(p, 'cathill'), hill = s2_hill(cam1);
-  const out = pageTurn(p, 0, .6, 'out'), tin = pageTurn(p, S2_TURN, .3, 'in'), tout = pageTurn(p, S2_TURN + .3, .3, 'out');
+  const out = pageTurn(p, 0, .45, 'out'), tin = pageTurn(p, S2_TURN, .3, 'in'), tout = pageTurn(p, S2_TURN + .3, .3, 'out');
   const SW = S2_TURN + .3, UP = T('n02', 13.0), UPEND = T('n02', 13.75);   // the swap under the turned leaf; arms up on "covered with cats"
   for (const s of S2_SHOTS) { s.period ??= .5; s.A ??= 20; s.L = 128; }
 

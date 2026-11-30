@@ -34,7 +34,7 @@ const s4turnAbout = (pv, d, a) => { const r = a * Math.PI / 180; return { x: pv.
 function scene4(p, D) {
   const c2t = c => PRE4 + c, M = m => markAt('scene4', PRE4, m);
   const cam10 = paperCam(p, 'p10'), cam11 = paperCam(p, 'p11'), cam12 = paperCam(p, 'p12'), cam13 = paperCam(p, 'p13');
-  const out = pageTurn(p, 0, .6, 'out');
+  const out = pageTurn(p, 0, .45, 'out');
 
   // ---- p10: left vignette, the white cat; right vignette, the black-and-white kitten ----
   const a10 = pagePos('p10', 'man10a'), b10 = pagePos('p10', 'man10b'), k10 = pagePos('p10', 'cat10bw');
@@ -98,11 +98,11 @@ function scene4(p, D) {
 
   // ---- page turns: p10 → p11 → p12 → p13, each in a hole; the last one closes the scene ----
   const turns = S4_TURN.map(c => {
-    const s = T(c), a = pageTurn(p, s - .5, .5, 'in'), ga = p.lastChild, b = pageTurn(p, s, .5, 'out'), gb = p.lastChild;
+    const s = T(c), a = pageTurn(p, s - .5, .45, 'in'), ga = p.lastChild, b = pageTurn(p, s, .45, 'out'), gb = p.lastChild;
     sfx('scene4', s - .5, 'page', .45);
     return q => { a(q); vis(ga, q > s - .5 && q < s); b(q); vis(gb, q >= s && q < s + .5); };
   });
-  const last = pageTurn(p, D - .1, .6, 'in'); sfx('scene4', D - .1, 'page', .55);
+  const last = pageTurn(p, D - .1, .45, 'in'); sfx('scene4', D - .1, 'page', .55);
 
   // ---- sound ----
   sfx('scene4', 0, 'meadow', .45, { loop: true });

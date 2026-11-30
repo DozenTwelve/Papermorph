@@ -106,7 +106,7 @@ One scene is one beat with one joined audio clip ([Sound](#sound)); cuts inside 
 
 Reviewers of the later episodes kept finding the same few things, all about what the viewer can read. Give every object the joke hangs on its own insert; the best episodes ran ten to fourteen shots a half minute. Count them on the storyboard before building: the shots in each scene against its length from the words ([core/sound.md](../core/sound.md#length-from-words)). A first cut at about six a half minute drew a director's first note, close-ups for the faces the story turns on, which the count would have shown at the storyboard. Keep whoever is spoken to in the shot: the listener's face is half the line. Someone following stays far enough behind that the delay itself reads; people pass in front of or behind each other, never through. A face half cut by the frame edge, or a blink on the frame that carries the joke, reads as a mistake.
 
-Everybody in the shot stays alive and stays there: extras blink and glance about in close-ups too (an early cut lost the whole class whenever someone spoke). Between places, cut or use a paper-theatre wipe; at the end, a title card.
+Everybody in the shot stays alive and stays there: extras blink and glance about in close-ups too (an early cut lost the whole class whenever someone spoke). Between places, cut or use a paper-theatre wipe (`paper.js` has three: `trunkWipe`, a dark trunk passing close to the camera; `pageTurn`, the next page coming over like a turned leaf, which suits a story told from a book's own pages; and `iris`, closing to black); at the end, a title card.
 
 ## Sound
 

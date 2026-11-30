@@ -76,8 +76,8 @@ function scene16(p, D) {
   const fl = cutPuppet(B.stage, 'flower34'), flAt = pagePos('p34', 'flower34'), sl = cutPuppet(B.stage, 'sleeper34'), slAt = pagePos('p34', 'sleeper34');
   B.to({ x: 815, y: 540, z: 1.7 }, s16TURN + .5, Math.max(4, D - s16TURN - .5));   // a slow hold to the last frame
 
-  const turnOut = pageTurn(p, 0, .6, 'out');
-  const ta = pageTurn(p, s16TURN - .5, .5, 'in'), ga = p.lastChild, tb = pageTurn(p, s16TURN, .5, 'out'), gb = p.lastChild;
+  const turnOut = pageTurn(p, 0, .45, 'out');
+  const ta = pageTurn(p, s16TURN - .5, .45, 'in'), ga = p.lastChild, tb = pageTurn(p, s16TURN, .45, 'out'), gb = p.lastChild;
 
   stopClock(D, (q, f) => {
     const onA = q < s16TURN; vis(A.root, onA); vis(B.root, !onA);

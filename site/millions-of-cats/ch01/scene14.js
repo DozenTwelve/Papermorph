@@ -61,7 +61,7 @@ function scene14(p, D) {
   const s14_sm = [man, manB].map(m => inkSmoke(mk('g', {}, m.part.head), 66, -228, { size: 12, rise: 140, drift: 30, curl: 12, period: 2.2, ink: 2, seed: 3 })), s14_sB = s14_sm[1];
   A.move('tuftL', q => `translate(302 833) skewX(${(2.2 * Math.sin(q * 1.8) + .8 * Math.sin(q * 4.1)).toFixed(2)}) translate(-302 -833)`)
    .move('tuftB', q => `translate(415 826) skewX(${(2 * Math.sin(q * 1.5 + 1) + .7 * Math.sin(q * 3.7)).toFixed(2)}) translate(-415 -826)`);
-  const turn = pageTurn(p, D - .1, .6, 'in');
+  const turn = pageTurn(p, D - .1, .45, 'in');
 
   // the close shot: where her hands are (of her feet) when the kitten is in them, and the sides of its rise
   // In the close shot two bodies are cut: held, the kitten's lower body (the grass box of the scan, local y > -20) is
