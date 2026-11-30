@@ -261,7 +261,7 @@ const BEATS = [
     tw(wall, { o: 1 }, tS, .01, lin); tw(wall, { x: 0, y: 0, s: 1 }, tS, .5, out);
     [3, 9, 14, 0, 12, 6, 11, 2, 15, 8, 4, 13, 10, 1, 7, 5].forEach((k, i) => tw(offs[k], { o: 0 }, m('shut') + i * .045, .06, lin));   // the street goes last
     const labs = [['Schools', 'schools', 'borders'], ['Borders', 'borders', 'whole'], ['Whole countries', 'whole', 'shut']]
-      .map(([l, a, b]) => { const c = chipLabel(mon, l, 110, 810, m(a), { size: 66 }); hide(c, m(b), .01); return c; });
+      .map(([l, a, b]) => { const c = chipLabel(mon, l, 110, 790, m(a), { size: 66 }); hide(c, m(b), .01); return c; });
     hide(mon, m('shut') + .75, .4);   // the wall is dark: the globe comes up at once, no dead black before the count
 
     // the two numbers, and the gap between them
@@ -463,8 +463,8 @@ const BEATS = [
     const dt = dateTag(p, '31 December 2019', m('d1') - .2, { fill: MAPINK }), dtx = dt.lastChild;
     const day0 = Date.parse('2019-12-31'), day1 = Date.parse('2020-01-20');
     prog(q => { dtx.textContent = new Date(day0 + Math.round(q * 20) * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase(); }, m('d1'), D - m('d1') - .2, lin);
-    const band = put(mk('rect', { x: 0, y: 790, width: SW, height: 100, fill: '#0b0d11' }, p), { o: 0 }); tw(band, { o: .85 }, m('week') - .2, .3);
-    key(p, 'Cases double every 7½ days', 800, 860, m('week') - .05, { size: 60, fill: CREAM });
+    const band = put(mk('rect', { x: 0, y: 705, width: SW, height: 100, fill: '#0b0d11' }, p), { o: 0 }); tw(band, { o: .85 }, m('week') - .2, .3);
+    key(p, 'Cases double every 7½ days', 800, 775, m('week') - .05, { size: 60, fill: CREAM });
     whipOut(p, D, 1, 'y');
   }],
 
@@ -592,7 +592,7 @@ const BEATS = [
     T(ph, 'Wuhan, 29 January 2020 · photo 汮汐, CC BY-SA 4.0, toned', { x: -280, y: 234, size: 18, fill: MAPINK, font: SER });
     tw(ph, { s: .85, o: 1 }, m('locks') + .05, .16, out);
     hide(ph, but - .3, .3);
-    tag(mp, 'Wuhan, then all of Hubei: about 57 million people', 800, 860, m('locks') + .6, { anchor: 'middle', size: 28, fill: MAPINK });
+    tag(mp, 'Wuhan, then all of Hubei: about 57 million people', 800, 806, m('locks') + .6, { anchor: 'middle', size: 28, fill: MAPINK });
     // "But the virus has already left": each city lights as the first train reaches it
     cam.to({ x: 0, y: 0, z: .62 }, but - .1, 1.2, soft);
     CN.forEach(n => {
@@ -670,7 +670,7 @@ const BEATS = [
     const sx = (ll, t) => globeXY(ll, view(t));
     const [rx, ry] = sx(ROME_LL, tI1);   // where the camera settles
     const rome = chipLabel(p, 'Rome: two tourists from China', rx + 110, ry + 46, tI1 - .1, { tx: rx + 4, ty: ry + 4 });
-    const cut = chipLabel(p, 'Italy suspends all flights to and from China', 800, 830, m('flights') - .1, { anchor: 'middle', size: 30 });
+    const cut = chipLabel(p, 'Italy suspends all flights to and from China', 800, 800, m('flights') - .1, { anchor: 'middle', size: 30 });
     [rome, cut].forEach(e => hide(e, m('enough') - .1, .35));
   }, { pre: .5 }],
 
@@ -717,7 +717,7 @@ const BEATS = [
     const vo = mapXY(GEO_IT, [11.6406, 45.3281]);
     const zone = [[.3, .1, 3.2], [vo[0], vo[1], 1]].map(([x, y, r]) => put(mk('circle', { cx: x, cy: y, r, fill: 'url(#hatchS)', stroke: RED, 'data-sw': 3 }, M.marks), { o: 0 }));
     zone.forEach((z, i) => tw(z, { o: 1 }, m('eleven') + i * .3, .3));
-    const zc = chipLabel(p, 'Eleven towns sealed off: 50,000 people', 800, 830, m('eleven') + .2, { anchor: 'middle', size: 30, fill: MAPINK, line: RED });
+    const zc = chipLabel(p, 'Eleven towns sealed off: 50,000 people', 800, 800, m('eleven') + .2, { anchor: 'middle', size: 30, fill: MAPINK, line: RED });
     hide(zc, m('region') - .4, .3);
     const vl = trackLabel(p, cam, "Vo'", [vo[0], vo[1]], m('region') + .3, D, { size: 22, dy: -14 });
     hide(vl, m('country') - .5, .3);
@@ -939,7 +939,7 @@ const BEATS = [
     const hs = worldHatch(M, 'hatchE'), d18 = '2020-03-18';   // finer: this hatching is seen close up
     const eu = hs.filter(([, c]) => c[1] && c[1] <= d18).sort((x, y) => x[1][1] < y[1][1] ? -1 : 1);
     eu.forEach(([e], i) => tw(e, { o: 1 }, m('eu') + .3 + (m('stay') - m('eu')) * i / eu.length, .3));
-    tag(p, 'Hatched: stay-at-home orders · Our World in Data', 1530, 860, m('eu') + .4, { anchor: 'end', size: 17, fill: MAPINK });
+    tag(p, 'Hatched: stay-at-home orders · Our World in Data', 1530, 806, m('eu') + .4, { anchor: 'end', size: 17, fill: MAPINK });
   }],
 
   /* ---------- §4 The world stops ---------- */
@@ -968,7 +968,7 @@ const BEATS = [
     tw(box, { o: 1 }, m('b17') - .1, .3);
     prog(q => put(n, { s: 1 + .12 * Math.sin(Math.PI * q) }), m('b39'), .3, lin);
     tw(hf, { o: 1 }, m('half'), .3);
-    tag(p, 'Hatched: stay-at-home orders · Our World in Data', 1530, 860, 0, { anchor: 'end', size: 17, fill: MAPINK });
+    tag(p, 'Hatched: stay-at-home orders · Our World in Data', 1530, 806, 0, { anchor: 'end', size: 17, fill: MAPINK });
   }, { pre: 2 }],   // a breath after "the world stops": the map fills in silence
 
   // 14. Schools, shelves, streets: three cuts
@@ -1073,7 +1073,7 @@ const BEATS = [
       hs.forEach(([e, c]) => e.setAttribute('opacity', c[2] && c[2][i] === '1' ? 1 : 0)); dt.lastChild.textContent = fmt(Date.parse(GEO_W.weeks[i]));
     }, D, { tail: true });
     cam.shake(4, m('back'), .35); cam.shake(5, m('again'), .35);
-    tag(p, 'Hatched: stay-at-home orders · Our World in Data', 1530, 860, .2, { anchor: 'end', size: 17, fill: MAPINK });
+    tag(p, 'Hatched: stay-at-home orders · Our World in Data', 1530, 806, .2, { anchor: 'end', size: 17, fill: MAPINK });
   }, { pre: 1.2 }],
 
   /* ---------- §5 Waves ---------- */
@@ -1262,7 +1262,7 @@ const BEATS = [
     const p = panel(0);
     const O = originStage(p, D, -1, -1);
     O.side(0, -1, -1, -1, -1); O.side(1, -1, -1, null, -1);
-    const oth = G(p, { o: 0 });
+    const oth = G(p, { y: -60, o: 0 });
     [['frozen food', 560], ['an American lab', 1040]].forEach(([s2, x]) => {
       mk('rect', { x: x - 150, y: 784, width: 300, height: 52, rx: 26, fill: '#d8ccb2' }, oth);
       T(oth, s2.toUpperCase(), { x, y: 818, size: 22, fill: '#6a6258', font: KEY, weight: 500, anchor: 'middle' }).setAttribute('letter-spacing', '.1em');
@@ -1282,9 +1282,9 @@ const BEATS = [
       mk('rect', { x: x - 200, y: 660, width: 400, height: 90, fill: '#f6f1e4', opacity: .85, stroke: '#6a6258', 'stroke-width': 3, 'stroke-dasharray': '10 8' }, ds);
       T(ds, s2, { x, y: 715, size: 26, fill: '#6a6258', font: KEY, weight: 500, anchor: 'middle' }).setAttribute('letter-spacing', '.12em');
     });
-    T(ds, 'never fully shared · Wikipedia', { x: 800, y: 790, size: 20, fill: '#6a6258', font: SER, anchor: 'middle' }).setAttribute('font-style', 'italic');
+    T(ds, 'never fully shared · Wikipedia', { x: 800, y: 772, size: 20, fill: '#6a6258', font: SER, anchor: 'middle' }).setAttribute('font-style', 'italic');
     tw(ds, { o: 1 }, m('data') + .1, .4);
-    const rf = chipLabel(p, '2021: China declines the WHO inquiry’s second phase', 800, 860, m('refused'), { anchor: 'middle', size: 24, fill: MAPINK });
+    const rf = chipLabel(p, '2021: China declines the WHO inquiry’s second phase', 800, 808, m('refused'), { anchor: 'middle', size: 24, fill: MAPINK });
     [ds, rf].forEach(e => hide(e, m('open') - .2, .4));
     O.labels.forEach(l => hide(l, m('open'), .5));
     O.cam.to({ z: 3 }, m('open'), D - m('open') + HOLD, soft);   // back out over the city, the question left on it
