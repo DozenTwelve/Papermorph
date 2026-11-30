@@ -1,6 +1,8 @@
 // Papermorph science book: the cast (load after engine.js). The notebook's owner (a kid in a yellow hoodie) and the
 // dog, flat vector figures on a simple skeleton, so any pose can be set or blended at any moment of a beat.
 // Both are drawn around the point between their feet and face +x; flip with face(-1).
+// This book's own cast, drawn with the engine's mk() on the lesson stage: it is not a copy of the picture-book kit's
+// cast.js (paper.js puppets), which it predates, and has nothing of that file to keep in step.
 'use strict';
 const CAST = { skin: '#c98d63', skinDk: '#a8704c', hair: '#3a2a22', hoodie: '#f2c94c', hoodieDk: '#d9ab2c', jeans: '#3d5584',
   jeansDk: '#2e4268', shoe: '#f4f1e8', sole: '#9aa3b5', glasses: '#1d2333', fur: '#f3e6cf', furDk: '#d8c3a0', patch: '#a0673f',
