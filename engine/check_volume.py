@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse
 
-from playwright.async_api import async_playwright
+from playwright.async_api import TimeoutError as PlaywrightTimeout, async_playwright
 
 ENGINE = Path(__file__).resolve().parent
 SKILL = ENGINE.parent / ".claude/skills/papermorph"
@@ -44,9 +44,21 @@ async def check(browser, path):
         await page.route("**/__volume_template__/**", template)
     await page.goto(f"{BASE}/{path}")
 
+    HEARD = "P.audio.volume * (SND.vout ? SND.vout.gain.value : 1)"
+
     async def heard():
         """The narration's volume: its element's, times the Web Audio gain it goes through after the first click."""
-        return round(await page.evaluate("P.audio.volume * (SND.vout ? SND.vout.gain.value : 1)"), 4)
+        return round(await page.evaluate(HEARD), 4)
+
+    async def hears(low, high=None):
+        """Wait until the narration's volume is low (or between low and high). The slider sets the element's volume at
+        once, but the Web Audio gain only on the engine's next frame (soundTick), which a busy machine delays."""
+        test = f"Math.abs({HEARD} - {low}) < .001" if high is None else f"{low} < {HEARD} && {HEARD} < {high}"
+        try:
+            await page.wait_for_function(test, timeout=5000)
+        except PlaywrightTimeout:
+            want = low if high is None else f"between {low} and {high}"
+            raise AssertionError(f"waited 5 s for the narration volume to be {want}; it is {await heard()}") from None
 
     await page.wait_for_function("typeof P !== 'undefined' && P.audio && P.audio.readyState >= 2")
     slider = page.get_by_role("slider", name="Volume", exact=True)
@@ -69,7 +81,7 @@ async def check(browser, path):
         await slider.fill(value)
 
     await volume("0.4")
-    assert await heard() == .4
+    await hears(.4)
     await page.locator("#cover").click()
     await page.wait_for_function("P.audio.currentTime > .2 && P.t > .1")
     assert await page.evaluate("!!SND.vout && P.audio.volume === 1"), \
@@ -77,7 +89,7 @@ async def check(browser, path):
 
     for value in ("0", "0.5", "1"):
         await volume(value)
-        assert await heard() == float(value)
+        await hears(float(value))
         before = await page.evaluate("P.audio.currentTime")
         await page.wait_for_function("P.audio.currentTime > " + str(before + .1))
         await page.locator("#bPlay").click()
@@ -86,34 +98,35 @@ async def check(browser, path):
         assert await page.evaluate("P.audio.paused && !P.playing")
         assert abs(await page.evaluate("P.audio.currentTime") - paused) < .05
         await volume(f"{1 - float(value):g}")
-        assert await heard() == 1 - float(value)
+        await hears(1 - float(value))
         assert await page.evaluate("P.audio.paused && !P.playing")
         await volume(value)
         await page.locator("#bPlay").click()
         await page.wait_for_function("P.audio.currentTime > " + str(paused + .1))
         await page.locator("#segs button").nth(1).click(position={"x": 1, "y": 4})  # left end: the start of the step
         await page.wait_for_function("P.i === 1 && P.audio.currentTime > .1")
-        assert await heard() == float(value)
+        await hears(float(value))
         # Also cover automatic completion, not just manual seeking.
         await page.evaluate("P.audio.currentTime = P.audio.duration; P.t = P.end")
         await page.wait_for_function("P.i === 2")
-        assert await heard() == float(value)
+        await hears(float(value))
         await page.locator("#bRestart").click()
         await page.wait_for_function("P.i === 0 && P.audio.currentTime > .1")
-        assert await heard() == float(value)
+        await hears(float(value))
 
     await page.evaluate("window.volumeAudio = P.audio")
     await slider.focus()
     for key, value in (("Home", 0), ("ArrowRight", .05), ("ArrowUp", .1),
                        ("ArrowLeft", .05), ("End", 1), ("ArrowDown", .95)):
         await slider.press(key)
-        assert abs(await heard() - value) < .001
+        await hears(value)
         assert await page.evaluate("P.i === 0 && P.playing && P.audio === window.volumeAudio"), "range keys must not navigate, restart or pause"
     await page.evaluate("seek(BEATS.findIndex(b => b.ask), false)")
     # the question focuses its own first box on the next frame; let that happen before the slider takes focus
     await page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     await slider.focus()
     await slider.press("Home")
+    await hears(0)
     await slider.press("Enter")
     assert await page.evaluate("P.i > 0 && P.audio.volume * (SND.vout ? SND.vout.gain.value : 1) === 0 && Object.keys(SCORE).length === 0"), "range Enter must not submit a question"
     await page.locator("#bRestart").click()
@@ -131,7 +144,7 @@ async def check(browser, path):
             bounds = await slider.bounding_box()
             assert bounds["width"] >= 99 and bounds["height"] >= 38
             await slider.click(position={"x": bounds["width"] / 2, "y": bounds["height"] / 2})
-            assert .3 < await heard() < .7
+            await hears(.3, .7)
     await page.set_viewport_size({"width": 390, "height": 844})
     await page.mouse.move(0, 0)
     await slider.evaluate("e => e.blur()")
