@@ -43,7 +43,10 @@ leaves the page that credits them; --no-tags leaves them out. A landscape chapte
 Speed: frames are shot by --jobs browsers at once (default: half the CPU threads, at most 8), frame f by browser
 f % jobs, and written in order. The browsers ask for the GPU (Chromium falls back to software where there is none),
 and the video goes to the first hardware H.264 encoder that works on this machine (NVENC, Quick Sync, AMF,
-VideoToolbox), else libx264; the run prints which.
+VideoToolbox), else libx264; the run prints which. --mib 25 makes a video for the web site, which Cloudflare Pages
+hosts only up to 25 MiB: libx264 at the bitrate that fits the film's length into that size (it lands 10-25 % under),
+which looks better at a given size than the hardware encoders and, at about 100 upright frames a second on its own,
+is faster than the browsers draw. The run says when a video is over 25 MiB, and when --mib leaves a bitrate too low for a sharp picture.
 """
 import argparse, asyncio, functools, json, os, shutil, subprocess, sys, tempfile, unicodedata, wave
 import numpy as np
@@ -333,7 +336,15 @@ async def main(a):
                   f'({g:+.1f} dB, limiter at {lim:.1f} dBFS; --lufs {a.lufs:g})'
                   + ('' if abs(a.lufs - i1) <= .5 else f': WARNING {a.lufs - i1:+.1f} LU from the target, the limiter holds it back'), flush=True)
         # Pass 2: frames, shot by --jobs browsers at once and piped in order into the encoder with the audio track.
-        codec, opts = encoder()
+        if a.mib:   # 5 % kept back for the container; the audio is 160k
+            kbps = int(a.mib * 2 ** 23 * .95 / total / 1000) - 160
+            if kbps < 1000:
+                print(f'note: {a.mib:g} MiB over {total / 60:.1f} min leaves {kbps} kb/s for the picture, which blurs a '
+                      'busy 1080p frame (a 1.5-minute short gets about 2000)', flush=True)
+            codec, opts = 'libx264', ['-b:v', f'{max(kbps, 100)}k', '-maxrate', f'{2 * max(kbps, 100)}k',
+                                      '-bufsize', f'{2 * max(kbps, 100)}k', '-preset', 'medium']
+        else:
+            codec, opts = encoder()
         print(f'encoder {codec}, {a.jobs} browsers', flush=True)
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-framerate', str(a.fps), '-c:v', 'mjpeg',
                                 '-i', '-', '-i', str(wav),
@@ -413,6 +424,9 @@ async def main(a):
         print(f'{video}: {i2:.1f} LUFS, {tp2:.1f} dBTP after the AAC encode')
     print(f'{video} ({total / 60:.1f} min, {frames} frames, {len(beats)} beats{"; question beats left out" if asks else ""}; '
           f'sound peak {peak:.2f}{f" turned down to 0.98 (x{.98 / peak:.2f}) so as not to clip" if peak > 1 else ""}) and {a.chapter}.srt')
+    if (mib := video.stat().st_size / 2 ** 20) > (a.mib or 25):
+        print(f'{video} is {mib:.1f} MiB, over ' + (f'--mib {a.mib:g}: export again with a lower --mib' if a.mib else
+              'the 25 MiB Cloudflare Pages hosts: for the site, export again with --mib 25'))
 
 
 if __name__ == '__main__':
@@ -434,6 +448,8 @@ if __name__ == '__main__':
     ap.add_argument('--no-tags', action='store_true', help="an upright film without its source and AI tags (shown by default)")
     ap.add_argument('--captions', action='store_true', help="burn the page's own captions into the frames (the .srt is written too)")
     ap.add_argument('--stems', action='store_true', help='also write the voice, effects and music stems as WAV, at the page\'s levels')
+    ap.add_argument('--mib', type=float, metavar='M',
+                    help='fit the video into M MiB with libx264 (25 for a video the web site hosts on Cloudflare Pages)')
     ap.add_argument('--timeout', type=float, default=120, metavar='S',
                     help='seconds a page load, script or screenshot may take before the run stops (default 120)')
     args = ap.parse_args()

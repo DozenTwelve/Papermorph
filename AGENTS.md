@@ -31,9 +31,23 @@ CI (`.github/workflows/checks.yml`) runs these on every pull request; run them b
 - `python3 .github/scripts/check_site.py` (needs Node) checks that every book's engine copy matches `engine/`, runs `lint.py` on every book, and runs `node --check` on every script, inline page scripts included.
 - `level.py --selftest`, `music.py --selftest` and `sfx.py --selftest` (in `.claude/skills/papermorph/scripts`; ffmpeg, and `uv run --with numpy` for the last two) check the sound tools on synthetic clips.
 - `uv run --with pillow --with numpy python3 .claude/skills/papermorph/scripts/prep.py --selftest` checks that a line drawing on grey paper loses its paper.
+- `uv run --with pillow --with numpy --with scipy python3 .claude/skills/papermorph/scripts/cutout.py --selftest` checks that `--split` finds a piece drawn near the key colour and keeps the edge row of a piece at the picture's edge.
+- `python3 .claude/skills/papermorph/scripts/engine.py --selftest` serves made-up releases from this machine and checks that a release's engine file is used, that a release without one falls back to the repository tarball and says so, and the cache.
 - `python3 .claude/skills/papermorph/scripts/new_book.py --selftest` checks that a narration file or `style.json` already in `books/` or `content/` survives a new book of every kind.
 - `uv run --with numpy python3 .claude/skills/papermorph/scripts/claykit.py --selftest` and `site/physics-clay/make/check_build.py` check the clay kit's guards without Blender; `check_clay.py --selftest` (Playwright, not in CI) checks its image checks on a made-up book.
 - `uv run --with playwright python3 .claude/skills/papermorph/assets/scorm/test/check_scorm.py --selftest` packages a new lesson book as SCORM 2004 and 1.2 and opens both in the mock LMS, the book two frames deep as an LMS runs it.
 - `pipx run ruff check --select F,E9 --ignore F401 .claude/skills/papermorph/scripts .github engine` catches undefined names and other pyflakes errors in the Python tools.
 - After an engine or page change, serve the site (`python3 .claude/skills/papermorph/scripts/serve.py 8765 site`), play the chapters you touched in a browser, and run `python3 .claude/skills/papermorph/scripts/lint.py site/<book>` and the engine's own checks (`uv run --with playwright engine/check_i18n.py`, `engine/check_latex.py`, `engine/check_find.py`; `engine/check_volume.py` with the site served on 8767).
 - After a large change to the Skill, have a fresh agent make a short film with the Skill alone, and sort what it trips on under the rules above. If a problem fits none of them, a rule is missing.
+
+## Releasing the engine
+
+A change to `engine/` reaches books outside this repository only through a release. Bump `DEFAULT` in `engine.py` (and every `engine-vX.Y` the Skill names, which `check_skill.py` finds), commit, then tag, create the release and attach the engine-only file `engine.py` downloads first:
+
+```sh
+git tag engine-vX.Y && git push origin engine-vX.Y
+git archive -o papermorph-engine-vX.Y.tar.gz engine-vX.Y engine
+gh release create engine-vX.Y --latest --title engine-vX.Y --notes "..." papermorph-engine-vX.Y.tar.gz
+```
+
+The file is about 1 MB; without it, `engine.py` says so and reads `engine/` out of the whole repository's tarball (hundreds of MB, stopped after `engine/`). A tag with no release is not shown as the latest one on GitHub.
