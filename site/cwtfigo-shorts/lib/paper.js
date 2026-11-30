@@ -300,19 +300,24 @@ function trunkWipe(p, t0, dur, mode = 'in') {
   return q => { const u = Math.min(1, Math.max(0, (q - t0) / dur)); vis(g, mode === 'in' ? u > 0 : u < 1); tf(g, `translate(${(a + (b - a) * ease(u)).toFixed(0)},0) scale(${k})`); };
 }
 // A thought: a little cloud of paper with an ink rim rising from (x, y) (a head) in three dots to a bubble at (bx, by),
-// holding whatever the scene puts in its `inside` group. pose(q, t0, t1) grows it in over 0.4 s on the paper kit's
-// steps from t0, gone at t1. Joke Collection, Millions of Cats and The Little Horse each drew their own; this is
-// Millions of Cats' (`paper` and `ink` give a book's own colours)
+// holding whatever the scene puts in its `inside` group (drawn about the bubble's centre, not clipped: the cloud's
+// middle is an ellipse r·.8 by r·.58; several things to swap, a word turning into a picture, are children the scene
+// shows and hides). pose(q, t0, t1, at) grows it in over 0.4 s on the paper kit's steps from t0, gone at t1; `at`
+// ({ x, y, bx, by }, any of them) moves the head and the bubble this frame, for a thinker who walks or a camera that
+// follows (the dots always run between the two). Joke Collection, Millions of Cats and The Little Horse each drew their
+// own; this is Millions of Cats' (`paper` and `ink` give a book's own colours: Joke Collection's white bubbles are
+// paper '#fbfbf6', ink '#1d1a1a').
 function thinkCloud(parent, x, y, bx, by, { r = 120, paper = '#efe8d6', ink = '#1e1a16' } = {}) {
   const g = mk('g', {}, parent), bub = mk('g', {}, g), inside = mk('g', {}, bub);
   const lump = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI * 2; return `<circle cx="${(Math.cos(a) * r * .78).toFixed(1)}" cy="${(Math.sin(a) * r * .55).toFixed(1)}" r="${(r * .42).toFixed(1)}"/>`; }).join('');
   bub.insertAdjacentHTML('afterbegin', `<g filter="url(#paper)"><g fill="${ink}">${lump}</g></g><g fill="${paper}" transform="scale(.95)">${lump}<ellipse rx="${r * .8}" ry="${r * .58}"/></g>`);
-  const dots = [.25, .5, .75].map((k, i) => mk('circle', { cx: x + (bx - x) * k, cy: y + (by - y) * k, r: 8 + i * 6, fill: paper, stroke: ink, 'stroke-width': 3 }, g));
+  const dots = [.25, .5, .75].map((k, i) => mk('circle', { r: 8 + i * 6, fill: paper, stroke: ink, 'stroke-width': 3 }, g));
   bakeAll(bub);
-  return { g, inside, pose(q, t0, t1 = Infinity) {
+  return { g, inside, pose(q, t0, t1 = Infinity, at = {}) {
     const on = q >= t0 && q < t1; vis(g, on); if (!on) return;
-    const u = span(q, t0, t0 + .4); dots.forEach((d, i) => vis(d, u > i / 4));
-    tf(bub, `translate(${bx} ${by + Math.sin(q * 2) * 3}) scale(${Math.max(.01, Math.floor(u * 4) / 4)})`);
+    const X = at.x ?? x, Y = at.y ?? y, BX = at.bx ?? bx, BY = at.by ?? by;
+    const u = span(q, t0, t0 + .4); dots.forEach((d, i) => { const k = (i + 1) / 4; d.setAttribute('cx', X + (BX - X) * k); d.setAttribute('cy', Y + (BY - Y) * k); vis(d, u > i / 4); });
+    tf(bub, `translate(${BX} ${BY + Math.sin(q * 2) * 3}) scale(${Math.max(.01, Math.floor(u * 4) / 4)})`);
   } };
 }
 // The title card at the end: a paper label that drops in on its pin, as wide as its words. The words default to the

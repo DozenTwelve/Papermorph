@@ -1,5 +1,6 @@
 /* shared.js — what every scene of Millions of Cats uses: timing helpers, the page turn between Gág's pages, a cat
-   crowd, a thought cloud. The sets are her pages (img/sets/, from lift.py); the actors her drawings (lib/cut.js). */
+   crowd (its thought cloud is the kit's thinkCloud, in paper.js). The sets are her pages (img/sets/, from lift.py);
+   the actors her drawings (lib/cut.js). */
 'use strict';
 // A joined scene's timings (join.py), or an error naming the scenes timings.js has: a misspelt scene or clip would
 // otherwise give NaN, and a mouth that never opens or an action that never happens shows no error at all
@@ -77,20 +78,4 @@ function catCrowd(parent, { names, n = 20, box = [0, 600, 1600, 900], seed = 1, 
         c.p.pose({ x, y: c.y, s: c.s, flip: fl !== (seethe > 0 && jit(Math.floor((q + c.ph) * 2), c.i) > .6), bob, rot, parts: L.parts }, f + c.i);
       }
     } };
-}
-
-/* ---------- a thought ----------
-   A little cloud of cream paper with an ink rim (Gág's clouds are like this) rising from (x, y) to a bubble at (bx, by),
-   holding whatever the scene puts in its `inside` group. pose(q, t0, t1): grows in over 0.4 s from t0, gone at t1. */
-function thought(parent, x, y, bx, by, r = 120) {
-  const g = mk('g', {}, parent), bub = mk('g', {}, g), inside = mk('g', {}, bub);
-  const lump = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI * 2; return `<circle cx="${(Math.cos(a) * r * .78).toFixed(1)}" cy="${(Math.sin(a) * r * .55).toFixed(1)}" r="${(r * .42).toFixed(1)}"/>`; }).join('');
-  bub.insertAdjacentHTML('afterbegin', `<g filter="url(#paper)"><g fill="#1e1a16">${lump}</g></g><g fill="#efe8d6" transform="scale(.95)">${lump}<ellipse rx="${r * .8}" ry="${r * .58}"/></g>`);
-  const dots = [.25, .5, .75].map((k, i) => mk('circle', { cx: x + (bx - x) * k, cy: y + (by - y) * k, r: 8 + i * 6, fill: '#efe8d6', stroke: '#1e1a16', 'stroke-width': 3 }, g));
-  bakeAll(bub);
-  return { g, inside, pose(q, t0, t1 = Infinity) {
-    const on = q >= t0 && q < t1; vis(g, on); if (!on) return;
-    const u = span(q, t0, t0 + .4); dots.forEach((d, i) => vis(d, u > i / 4));
-    tf(bub, `translate(${bx} ${by + Math.sin(q * 2) * 3}) scale(${Math.max(.01, Math.floor(u * 4) / 4)})`);
-  } };
 }
