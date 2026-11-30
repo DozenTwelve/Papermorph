@@ -14,7 +14,7 @@ const basketSVG = (dx, dy, id = 'basket') => `<g data-p="${id}" filter="url(#pap
   <path d="M-18,-22 Q14,-86 46,-22" fill="none" stroke="#8a5a2a" stroke-width="6"/>
   <path d="M-26,-24 L54,-24 L45,20 L-17,20 Z" fill="#b07a3e"/><path d="M-22,-8 L50,-8 M-19,6 L47,6" stroke="#8a5a2a" stroke-width="2.5"/>
   <path d="M-24,-26 Q14,-42 52,-26 L54,-18 L-26,-18 Z" fill="url(#check)"/></g></g>`;
-// A front arm hanging from its shoulder (x, y): sleeve, forearm, hand; extra goes in the hand group.
+// A front arm hanging from its shoulder (x, y): sleeve, forearm, hand; extra goes in the hand's group.
 const frontArm = (id, x, y, sleeve, skin, up = 60, fore = 56, extra = '') => `<g data-p="${id}"><g filter="url(#paper)"><rect x="${x - 8.5}" y="${y - 6}" width="17" height="${up + 6}" rx="8" fill="${sleeve}"/></g>
   <g data-p="${id}f"><g filter="url(#paper)"><rect x="${x - 6.5}" y="${y + up - 6}" width="13" height="${fore}" rx="6" fill="${skin}"/><circle cx="${x}" cy="${y + up + fore - 4}" r="9.5" fill="${skin}"/>${extra}</g>
   ${pinAt(x, y + up - 2)}</g>${pinAt(x, y)}</g>`;
@@ -207,7 +207,9 @@ const CAST_DEFS = `<pattern id="plaid" width="24" height="24" patternUnits="user
 // The baker renders pieces in their own documents: give it the cast's patterns too.
 PAPER_EXTRA.push(CAST_DEFS);
 
-// How far a jaw opens for each mouth shape of the cues.
+/* ---------- storybook figures: puppet(), common() and REST_FIG, as in kind 2 of the picture-book kit's cast.js,
+   whose header lists the common pose keys ---------- */
+// How far a jaw opens for each mouth shape of the cues (a jaw on a pin: the four-legged rig, a snout).
 const JAW = { X: 0, A: 0, B: .25, C: .45, D: .85, E: .6, F: .3, G: .2, H: .35 };
 
 function puppet(parent, svg, rest, pose) {
@@ -217,7 +219,6 @@ function puppet(parent, svg, rest, pose) {
   const P = pieces(g);
   return { g, P, pose(o, f) { o = { ...rest, ...o }; pose(P, o, k => jit(f, k), g); } };
 }
-// What every puppet does with its pose: place, jitter, turn, legs, arms, head; returns whether it faces us.
 function common(P, o, j, g, { neck, sh, el, fsh, fup, knee, waist = 0 }) {
   const front = o.head === 'F' || Math.abs(o.turn) < .55;
   tf(g, `translate(${(o.x + j(1) * .8).toFixed(1)},${(o.y + o.hop + j(2) * .6).toFixed(1)}) scale(${o.s}) rotate(${(j(3) * .5).toFixed(2)})`);
@@ -236,8 +237,9 @@ function common(P, o, j, g, { neck, sh, el, fsh, fup, knee, waist = 0 }) {
   face(front ? P.headF : P.headP, o);
   return { front, ua, fa };
 }
+// Show or hide a piece on both sets at once: both(P, 'hat', on) for data-p "hatP" and "hatF".
 const both = (P, k, on) => { if (P[k + 'P']) vis(P[k + 'P'], on); if (P[k + 'F']) vis(P[k + 'F'], on); };
-const REST = { x: 0, y: 0, s: 1, turn: 1, near: 0, far: 0, kNear: 0, kFar: 0, lean: 0, ua: 6, fa: -6, rua: 6, rfa: -4, lua: -6, lfa: 4,
+const REST_FIG = { x: 0, y: 0, s: 1, turn: 1, near: 0, far: 0, kNear: 0, kFar: 0, lean: 0, ua: 6, fa: -6, rua: 6, rfa: -4, lua: -6, lfa: 4,
   head: 'P', headR: 0, nod: 0, mouth: 'X', shut: false, hop: 0, brow: 0 };
 
 /* ---------- the wolf: grey, a flat cap and a red bow tie, more polite than he should be ----------
@@ -292,7 +294,7 @@ const wolfHeadF = `<g data-p="headF">
   </g>`;
 const bowTie = (x, y) => `<g filter="url(#paper)"><path d="M${x},${y} l-14,-9 v18 Z M${x},${y} l14,-9 v18 Z" fill="#c8322f"/><circle cx="${x}" cy="${y}" r="4.5" fill="#a82626"/></g>`;
 const capInHand = (x, y, id) => `<g data-p="${id}" filter="url(#paper)"><path d="M${x - 30},${y + 10} C${x - 22},${y - 14} ${x + 22},${y - 14} ${x + 30},${y + 10} Z" fill="#6e4a30"/></g>`;
-const REST_WOLF = { ...REST, tail: 0, jaw: null, cap: 'on', night: false, glasses: false, ear: 0, look: 0, flap: 0, run: null, skid: 0, crouch: 0, stretch: 0 };
+const REST_WOLF = { ...REST_FIG, tail: 0, jaw: null, cap: 'on', night: false, glasses: false, ear: 0, look: 0, flap: 0, run: null, skid: 0, crouch: 0, stretch: 0 };
 // On all fours: legs hang from hips at (±78, 58), thigh 68 to the knee, 84 knee to sole; paws on y 200.
 const RUN4 = { stride: 220, stance: .45, hip: 58, T: 68, S: 84, legs: [['hindN', -78, 0], ['hindF', -66, .08], ['foreN', 78, .5], ['foreF', 90, .58]] };
 // Two-segment leg reaching for (tx, ty) from its hip: thigh angle a and knee bend k, degrees (knee forward).
@@ -394,7 +396,7 @@ function wolfPuppet(parent) {
 const SKIN_G = '#f2cfb4', GOWN = '#f1ece0', SHAWL = '#8a6a9a', HAIR_G = '#cfc8be';
 const umbrellaSVG = (x, y, id) => `<g data-p="${id}" filter="url(#paper)"><rect x="${x - 2.5}" y="${y - 6}" width="5" height="118" fill="#5a3b24"/>
   <path d="M${x},${y + 24} L${x + 15},${y + 92} L${x},${y + 112} L${x - 15},${y + 92} Z" fill="#3f5f8a"/><path d="M${x},${y - 6} q-14,-4 -14,10" stroke="#5a3b24" stroke-width="5" fill="none"/></g>`;
-const REST_GRAN = { ...REST, cap: true, glasses: true, umbrella: false, blush: 0, crouch: 0 };
+const REST_GRAN = { ...REST_FIG, cap: true, glasses: true, umbrella: false, blush: 0, crouch: 0 };
 function grandmaPuppet(parent) {
   const ink = '#22150e';
   return puppet(parent, `<g data-p="body">
@@ -461,7 +463,7 @@ function grandmaPuppet(parent) {
 const SKIN_W = '#e9b892', BEARD = '#6b4a2e';
 const axeSVG = (x, y, id) => `<g data-p="${id}" filter="url(#paper)"><rect x="${x - 3.5}" y="${y - 10}" width="7" height="140" rx="3" fill="#8a5a32"/>
   <path d="M${x - 3},${y + 100} L${x - 34},${y + 92} L${x - 40},${y + 132} L${x - 3},${y + 126} Z" fill="#9aa0a6"/><path d="M${x - 34},${y + 92} L${x - 40},${y + 132}" stroke="#d6dade" stroke-width="4"/></g>`;
-const REST_WOOD = { ...REST, axe: true };
+const REST_WOOD = { ...REST_FIG, axe: true };
 function woodcutterPuppet(parent) {
   const ink = '#22150e';
   return puppet(parent, `<g data-p="body">
