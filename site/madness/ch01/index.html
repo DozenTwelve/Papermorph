@@ -283,8 +283,8 @@ const BEATS = [
   ['edict', 'The General Hospital', (m, D) => {
     const p = panel(0);
     const C = TIMINGS.edict.cues;
-    pic(p, 'louis', { x: 330, y: 450, h: 720, r: -2, at: m('decree') - .3, from: [-500, 0] });
-    tag(p, 'Louis XIV', 330, 850, m('decree') + .4, { anchor: 'middle' });
+    pic(p, 'louis', { x: 330, y: 420, h: 680, r: -2, at: m('decree') - .3, from: [-500, 0] });
+    tag(p, 'Louis XIV', 330, 800, m('decree') + .4, { anchor: 'middle' });
     pic(p, 'hg', { x: 1060, y: 330, w: 820, r: 2, at: m('hg') - .2, from: [500, 0] });
     tag(p, 'Hôpital Général, Paris, founded 1656', 1060, 590, m('hg') + .6, { anchor: 'middle' });
     const hk = key(p, 'Hospital', 1060, 730, C[1][0] + .3, { size: 90 });
@@ -365,8 +365,8 @@ const BEATS = [
     tw(dark, { o: .5 }, m('beasts') - .3, .5, out);
     tw(b, { s: 1.22 }, m('beasts') - .2, .35, out);   // the bars lunge
     prog(q => put(b, { x: 800 + 9 * Math.sin(q * 70) * (1 - q), y: 430 + 5 * Math.sin(q * 53) * (1 - q) }), m('beasts') - .2, 1.2, lin);
-    const k = key(p, 'Beasts', 800, 810, m('beasts'), { size: 120, fill: HOT });
-    prog(q => put(k, { x: 800 + 2.5 * Math.sin(q * 160), y: 810 + 1.5 * Math.sin(q * 117) }), m('beasts') + .5, 2.2, lin);
+    const k = key(p, 'Beasts', 800, 770, m('beasts'), { size: 120, fill: HOT });
+    prog(q => put(k, { x: 800 + 2.5 * Math.sin(q * 160), y: 770 + 1.5 * Math.sin(q * 117) }), m('beasts') + .5, 2.2, lin);
     prog(() => {}, D, 1.8, lin);   // the growl dies away before the next beat
   }],
   ['chains', 'Chained', (m, D) => {
@@ -409,7 +409,7 @@ const BEATS = [
   ['hogarth', 'The ladies', (m, D) => {
     const p = panel(0);
     const h = pic(p, 'hogarth', { x: 700, y: 450, h: 760 });
-    const cap = tag(p, 'William Hogarth, A Rake’s Progress, plate 8, 1735', 1560, 870, .1, { anchor: 'end', fill: CREAM });
+    const cap = tag(p, 'William Hogarth, A Rake’s Progress, plate 8, 1735', 1560, 806, .1, { anchor: 'end', fill: CREAM });
     hide(cap, 1.6, .4);
     tw(h, { s: 2.6, x: 700 + HOG[0], y: 450 + HOG[1] }, 1.8, m('ladies'), soft);
   }],
@@ -444,11 +444,11 @@ const BEATS = [
   }],
   ['painting', 'Robert-Fleury', (m, D) => {
     const p = panel(0);
-    const g = pic(p, 'pinel-painting', { x: 800, y: 430, h: 740, at: .1, from: [0, 60] });
-    const cap = tag(p, 'Tony Robert-Fleury, Pinel at the Salpêtrière, 1876', 800, 880, m('trf') + .3, { anchor: 'middle', fill: CREAM });
+    const g = pic(p, 'pinel-painting', { x: 800, y: 410, h: 700, at: .1, from: [0, 60] });
+    const cap = tag(p, 'Tony Robert-Fleury, Pinel at the Salpêtrière, 1876', 800, 802, m('trf') + .3, { anchor: 'middle', fill: CREAM });
     hide(cap, m('calm') - .4, .3); show(cap, m('iron') + 1.6, .4);
     closeups(p, g, 'pinel-painting', [['calm', .29, .27, 'the calm doctor', 2.6], ['grateful', .16, .56, 'the grateful women', 2.6],
-      ['iron', .62, .92, 'the iron on the floor', 2.4]], m, m('iron') + 1.3, { x: 800, y: 430, r: 0 });
+      ['iron', .62, .92, 'the iron on the floor', 2.4]], m, m('iron') + 1.3, { x: 800, y: 410, r: 0 });
   }],
   ['tuke', 'The York Retreat', (m, D) => {
     const p = panel(0);
@@ -539,16 +539,16 @@ const BEATS = [
     const p = panel(0);
     dateChip(p, '1889', 'Turin');
     pic(p, 'nietzsche', { x: 470, y: 450, h: 640, r: -2, at: m('fn') - .3, from: [-600, 0] });
-    tag(p, 'Friedrich Nietzsche, 1882', 470, 820, m('fn') + .6, { anchor: 'middle' });
+    tag(p, 'Friedrich Nietzsche, 1882', 470, 806, m('fn') + .6, { anchor: 'middle' });
     pic(p, 'turin', { x: 1150, y: 450, w: 720, r: 2, at: m('turin') - .3, from: [600, 0] });
     key(p, 'Turin, January 1889', 1150, 760, m('turin') + .4, { size: 48 });
   }],
   ['vangogh', 'Van Gogh', (m, D) => {
     const p = panel(0);
     dateChip(p, '1889', 'Saint-Rémy');
-    const g = pic(p, 'starry', { x: 900, y: 460, h: 780, at: m('vg') - .5, from: [0, 900], dur: 1.1 });
+    const g = pic(p, 'starry', { x: 900, y: 410, h: 700, at: m('vg') - .5, from: [0, 900], dur: 1.1 });
     push(g, m('vg') + .6, D + .6, 1.05);
-    tag(p, 'Vincent van Gogh, The Starry Night, painted at the asylum of Saint-Rémy, 1889', 800, 880, m('sr'), { anchor: 'middle', fill: CREAM });
+    tag(p, 'Vincent van Gogh, The Starry Night, painted at the asylum of Saint-Rémy, 1889', 900, 806, m('sr'), { anchor: 'middle', fill: CREAM });
   }],
   ['work', 'No madness', (m, D) => {
     const p = panel(0);
