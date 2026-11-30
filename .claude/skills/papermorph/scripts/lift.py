@@ -59,7 +59,8 @@ is the rest, with plain paper where the layers were (so a layer that moves never
 the drawing there instead, for small parallax); layers are written front of the base in the order listed. Writes OUT/sets/<set>/<layer>.webp and
 -soft.webp at `res` px per world px, and merges the set into OUT/sets/sets.js (the paperCam manifest), keeping the
 other sets. --sheet writes a contact sheet per run (pieces on grey, parts outlined, pivots and anchors marked), to
-look at before using them.
+look at before using them: SHEET/pieces.jpg, or with --only SHEET/pieces-<names>.jpg, so a partial run leaves the
+whole run's sheet as it was.
 
 The run names what it could not do: a polygon outside its page, a part that took no ink, a piece whose silhouette is
 much bigger than its ink (an outline that did not close: raise `close` or draw a tighter poly), an unknown page, and
@@ -412,7 +413,8 @@ def main():
             for x, t in r: S.paste(t, (x, y))
             y += h + 6
         p = pathlib.Path(a.sheet); p.mkdir(parents=True, exist_ok=True)
-        S.save(p / 'pieces.jpg', quality=85); print('sheet', p / 'pieces.jpg')
+        f = p / ('pieces-' + '-'.join(a.only) + '.jpg' if a.only else 'pieces.jpg')   # --only: never over the whole run's sheet
+        S.save(f, quality=85); print('sheet', f)
 
 
 if __name__ == '__main__':
