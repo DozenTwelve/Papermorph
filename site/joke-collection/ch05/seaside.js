@@ -192,7 +192,7 @@ const photoSVG = `<g filter="url(#paper)"><rect x="-38" y="-92" width="76" heigh
 // The zoo poster: the painted picture with its words, top-left at (0, 0), 230 x 307.
 const POSTER = { x: 1300, y: 320, w: 230, h: 307 };
 const posterSVG = `<g filter="url(#paper)"><rect x="-6" y="-6" width="${POSTER.w + 12}" height="${POSTER.h + 12}" fill="#e2d6bc"/></g>${artSVG('poster-zoo', 0, 0, POSTER.w, POSTER.h)}
-  <text x="${POSTER.w / 2}" y="52" font-family="Rockwell, Georgia, serif" font-size="40" font-weight="700" text-anchor="middle" fill="#2f5a3a">CITY ZOO</text>
+  <text x="${POSTER.w / 2}" y="52" font-family="Rockwell, Georgia, serif" font-size="40" font-weight="700" text-anchor="middle" fill="#2f5a3a" data-cut>CITY ZOO</text>
   <text x="${POSTER.w / 2}" y="${POSTER.h - 24}" font-family="Rockwell, Georgia, serif" font-size="23" font-style="italic" font-weight="700" text-anchor="middle" fill="#b8402f">A great day out!</text>
   <circle cx="10" cy="10" r="4" fill="#c8a040"/><circle cx="${POSTER.w - 10}" cy="10" r="4" fill="#c8a040"/>`;
 

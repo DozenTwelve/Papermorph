@@ -18,7 +18,8 @@ was not made to be drawn (no pathLength: put(e, { d }) on it draws nothing, so m
 as errors; a text under the caption (a label in the band captions take) is a warning, since a reader with captions on
 cannot read it (not on a question beat, where the caption moves above the question's card). A text moving through the
 edge (a whip pan, a title sliding in: over 2 px in the next .05 s) is passing and not counted; where it comes to rest is
-looked over at a later frame.
+looked over at a later frame. A prop whose words a close-up crops on purpose (a poster behind a speaker, a
+screen at the edge of a single) carries data-cut on the text or its group, and is not counted.
 
 On loading, the player's palette is checked: --chalk on --board and on --page under a contrast of 3 is an error (the
 cover's title and the Play button vanish), and a stylesheet besides book.css that sets part of the palette is named.
@@ -74,7 +75,7 @@ LOOK = r"""async (t) => {
     for (let n = e; n && n !== st; n = n.parentElement) { const s = getComputedStyle(n);
       if (s.display === 'none' || s.visibility === 'hidden') return 0; o *= +s.opacity; }
     return o * +getComputedStyle(e).fillOpacity; };
-  const clipped = e => { for (let n = e; n && n !== st; n = n.parentElement) if (n.hasAttribute('clip-path') || n.hasAttribute('mask')) return true; return false; };
+  const clipped = e => { for (let n = e; n && n !== st; n = n.parentElement) if (n.hasAttribute('clip-path') || n.hasAttribute('mask') || n.hasAttribute('data-cut')) return true; return false; };   // data-cut: cropped on purpose
   const say = (kind, msg) => { if (!seen.has(msg)) { seen.add(msg); out.push([kind, msg]); } };
   const cut = [];   // [text, its box, the message]: an error only if the text is still there .05 s later
   for (const e of st.querySelectorAll('text')) {

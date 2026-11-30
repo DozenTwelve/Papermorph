@@ -71,7 +71,7 @@ function machineSVG(kind, q, f, o = {}) {
     body = `<path d="M${x + 20 * s},${y} l${30 * s},${-46 * s}" stroke="${CW_INK}" stroke-width="${6 * s}" stroke-linecap="round"/>` +
       `<rect x="${x - w / 2}" y="${top}" width="${w}" height="${h}" rx="${30 * s}" fill="#2c2e33" stroke="${CW_INK}" stroke-width="${6 * s}"/>` +
       `<rect x="${x - 50 * s}" y="${top + 10 * s}" width="${100 * s}" height="${60 * s}" rx="${3 * s}" fill="${scr === 'full' ? (A > 0 && blink ? '#5a1010' : '#2a0c0c') : '#0e2a14'}" stroke="${CW_INK}" stroke-width="${3 * s}"/>` +
-      `<text x="${x}" y="${top + 62 * s}" text-anchor="middle" font-family="${MONO}" font-weight="800" font-size="${(scr === 'full' ? 12 : 11) * s}" fill="${scr === 'full' ? RED : GREEN}">${scr === 'full' ? 'STORAGE FULL' : '61 GB free'}</text>` +
+      `<text x="${x}" y="${top + 62 * s}" text-anchor="middle" font-family="${MONO}" font-weight="800" font-size="${(scr === 'full' ? 12 : 11) * s}" fill="${scr === 'full' ? RED : GREEN}" data-cut>${scr === 'full' ? 'STORAGE FULL' : '61 GB free'}</text>` +
       [-1, 1].map(k => `<circle cx="${x + k * 70 * s}" cy="${top + 28 * s}" r="${11 * s}" fill="#1b1c1f" stroke="#5d6470" stroke-width="${3 * s}"/>`).join('') +
       `<path d="M${x - 76 * s},${top + 56 * s} h${12 * s} M${x - 70 * s},${top + 50 * s} v${12 * s}" stroke="#5d6470" stroke-width="${4 * s}" stroke-linecap="round"/>` +
       [[64, 52], [76, 52], [70, 46], [70, 58]].map(([dx, dy]) => `<circle cx="${x + dx * s}" cy="${top + dy * s}" r="${3.6 * s}" fill="#5d6470"/>`).join('');
