@@ -41,7 +41,7 @@ A film states facts in a voice people trust, and puts them on screen beside a pi
 
 ## The folder
 
-`python3 SKILL/scripts/new_book.py documentary <book>` or `… shorts <book>`, with `--maps` for a map ([core/publish.md](../core/publish.md#start-a-book-folder)). The kit's `lib/` lies over the engine's, its `book.css` (the film's colours) replacing the default; a short gets the documentary kit's fonts too.
+`python3 SKILL/scripts/new_book.py documentary <book>` or `… shorts <book>`, with `--maps` for a map ([core/publish.md](../core/publish.md#start-a-book-folder); both kits' chapter pages carry its `<script>` lines commented out, and the run prints the `geo.py` lines, the globe's apart). The kit's `lib/` lies over the engine's, its `book.css` (the film's colours) replacing the default; a short gets the documentary kit's fonts too.
 
 - `books/<book>/` holds the storyboard: a documentary's `storyboard.md`, or a short's `chNN-script.md`, one file with the outline, the beats, what we see under each beat, and the sources; then `art/` (`found/` with the downloads and `SOURCES.tsv`, generated pictures and clips, the `prep.py` list, the cost ledger) and `music/`.
 - `site/<book>/img/` holds the treated pictures with `art.js` (from `prep.py`), clip sheets with `frames.js` (`frames.py`) and, when used, `lib/lines.js` (`trace.py`). Each `chNN/` has `audio/<lang>/`, `audio/bgm/` and `audio/sfx/` for effects and real recordings (`new_book.py` makes it for a short; a documentary that plays one makes it).
