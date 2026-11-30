@@ -365,8 +365,8 @@ const BEATS = [
     tw(dark, { o: .5 }, m('beasts') - .3, .5, out);
     tw(b, { s: 1.22 }, m('beasts') - .2, .35, out);   // the bars lunge
     prog(q => put(b, { x: 800 + 9 * Math.sin(q * 70) * (1 - q), y: 430 + 5 * Math.sin(q * 53) * (1 - q) }), m('beasts') - .2, 1.2, lin);
-    const k = key(p, 'Beasts', 800, 868, m('beasts'), { size: 120, fill: HOT });
-    prog(q => put(k, { x: 800 + 2.5 * Math.sin(q * 160), y: 868 + 1.5 * Math.sin(q * 117) }), m('beasts') + .5, 2.2, lin);
+    const k = key(p, 'Beasts', 800, 810, m('beasts'), { size: 120, fill: HOT });
+    prog(q => put(k, { x: 800 + 2.5 * Math.sin(q * 160), y: 810 + 1.5 * Math.sin(q * 117) }), m('beasts') + .5, 2.2, lin);
     prog(() => {}, D, 1.8, lin);   // the growl dies away before the next beat
   }],
   ['chains', 'Chained', (m, D) => {
