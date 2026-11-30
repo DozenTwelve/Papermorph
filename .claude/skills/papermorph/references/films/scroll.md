@@ -53,7 +53,7 @@ What makes a step good:
 
 ## Words: cards, not narration
 
-A scroll page has no voice: the reader reads. Rewrite a film's narration for reading rather than pasting it: a card is 40 to 90 words (two or three short paragraphs on a phone), it names what the picture shows, and it can carry what a voice cannot, such as a source line (`<p class="src">`), a quotation in a `blockquote`, a link. The kit plays no sound; a page that wants the film's voice links to the film. A real recording of the moment (a radio call, a speech) can sit on a card for the reader to start, with its transcript as the card's words: [core/sound.md](../core/sound.md#a-real-recording-used-as-itself).
+A scroll page has no voice: the reader reads. Rewrite a film's narration for reading rather than pasting it: a card is 40 to 90 words (two or three short paragraphs on a phone), it names what the picture shows, and it can carry what a voice cannot, such as a source line (`<p class="src">`), a quotation in a `blockquote`, a link. The kit plays no sound; a page that wants the film's voice links to the film. A real recording of the moment (a radio call, a speech) can sit on a card for the reader to start, with its transcript as the card's words: [films.md](films.md#a-real-recording-used-as-itself).
 
 ## Phones and wide screens
 

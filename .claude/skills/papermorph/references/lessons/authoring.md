@@ -22,6 +22,7 @@ List the beats before writing code. For each lesson beat decide what the eye wat
 - **Open on the subject.** When a beat clears the picture, the new topic appears right away; labels and steps follow the words. Short pauses for thought are fine.
 - **One new thing at a time**, and **the same colour means the same thing** across the chapter and, where it fits, the book.
 - **Teach the chapter's scope**, choosing sections by idea; note any reordering in `chapters/chNN.md`.
+- **The opening lead-in** ([core/engine.md](../core/engine.md#timing)): if a beat calls `panel()` (before 0.5 s) and nothing is revealed (faded, scaled or drawn in from nothing) within 0.8 s, `runBeat` moves the opening group (every tween starting within 1.2 s of the first reveal) to start at 0.4 s, so the narration never runs over an empty board. It looks only at reveals, so a beat that shows part of its picture at once still has its first reveals pulled to 0.4 s. `P.lead[beat id]` holds `{ moved, by }`, `?lengths` adds it to the beat's line, and a `console.info` names the beat once (`check.py` shows it). When those words matter, or a camera shows a picture from the first frame, give the beat `{ lead: false }`; when every opening is timed by hand (a documentary), set `CHAPTER.lead = false`. To see where reveals land, put marks on a contact sheet: `strip.py chNN OUT idea:0.4,label,label+0.3,end --sheet storyboard --url http://localhost:8765/<book>/`.
 
 ## Narration
 
@@ -29,6 +30,7 @@ The file format, `[[marks]]`, writing for the ear and the voice scripts are in [
 
 - Explain why, not only how.
 - Question beats get one short line ("Quick check. Find the mean."); the card holds the question ([questions.md](questions.md)).
+- A lesson has no music to sit over: Edge gives its clips at about −21 LUFS, within a dB of each other, and the reference lesson books play them as they come. Run `level.py --lufs -21` only on a clip that stands out (a take from another engine, a quiet re-voice) ([core/sound.md](../core/sound.md#levels)).
 
 ## Content rules
 

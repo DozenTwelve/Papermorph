@@ -27,7 +27,7 @@ The general shape is in [core/team.md](../core/team.md), the director passes in 
 
 `traced()` reads `lib/lines.js` (`trace.py`) and `anim()` reads `img/frames.js` (`frames.py`); the kit's `chapter.html` has both `<script>` lines commented out, to switch on when the first drawing or clip is made. A name the file lacks, or the file not loaded, stops the beat with an error naming the file, its names and the script that writes them.
 
-A real recording of the moment (a radio call, a speech) plays as itself in a wordless beat, its words typed with `say()` as they are heard: [core/sound.md](../core/sound.md#a-real-recording-used-as-itself).
+A real recording of the moment (a radio call, a speech) plays as itself in a wordless beat, its words typed with `say()` as they are heard: [films.md](films.md#a-real-recording-used-as-itself).
 
 Add the film's own recurring pieces at the end of the book's `film.js` (Foucault's guide peeking up from the bottom edge, the Europe map). The kit's chapter sets `lead: false`: every opening is timed by hand.
 

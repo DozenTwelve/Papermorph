@@ -10,6 +10,7 @@ A film is a narrated argument told in pictures moved in step with a voice. It co
 - Pictures
 - Maps
 - Voice and music
+- A real recording used as itself
 - Team
 - Review rounds
 
@@ -91,6 +92,23 @@ The mechanics are in [core/sound.md](../core/sound.md). For films:
 - **Every clip at −14 LUFS** ([core/sound.md](../core/sound.md#levels)); a series that speaks faster than the voice's own pace (*The Pandemic*'s narrator at ×1.1) sets `"tempo"` in each narration file.
 - **Music**: classical recordings suit found pictures. A documentary and a short use it differently ([documentary.md](documentary.md#the-order-of-work), [shorts.md](shorts.md#the-order-of-work)).
 
+## A real recording used as itself
+
+A recording of the moment itself (a radio call from 1970, a speech, a crowd) is worth more than any narrator saying it happened: *Apollo 13* opens on nine seconds of the real air-to-ground call before a word of narration. Films, scroll pages and pages you explore use it alike. It is a source like a photograph, so it is found, logged and credited the same way: `commons.py get "File:….ogg" NAME --audio --out …` logs it in `SOURCES.tsv`, and the credits name the recording and who speaks in it.
+
+- **Its file.** Commons often serves Ogg, which older Safari and iOS do not play: keep the original in `books/<book>/` and give the page an MP3 (`ffmpeg -i NAME.ogg -b:a 128k NAME.mp3`).
+- **Its words.** They are not in the narration file, so nothing transcribes them for you, and an archival file is often edited (a loop, stretches skipped). Start from the official transcript (NASA's air-to-ground transcript for Apollo 13) and place each line where it is heard in this file; a local Whisper gives the times. Decode with ffmpeg and hand Whisper the samples, as `eleven.py` does: faster-whisper opening the file itself can fail with `open() got an unexpected keyword argument 'metadata_errors'` (a PyAV clash).
+
+  ```sh
+  uv run --with faster-whisper --with numpy python -c "import subprocess, sys, numpy as np; from faster_whisper import WhisperModel
+  pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', sys.argv[1], '-f', 'f32le', '-ac', '1', '-ar', '16000', '-'], capture_output=True, check=True).stdout
+  for s in WhisperModel('base.en', compute_type='int8').transcribe(np.frombuffer(pcm, np.float32))[0]: print(f'{s.start:6.2f} {s.end:6.2f} {s.text}')" NAME.mp3
+  ```
+
+  Whisper mishears old radio; the transcript's words stand, Whisper only says when. Who speaks each line comes from the transcript too (the Apollo Flight Journal corrected some of NASA's), never from a guess at a voice.
+- **In a film**, it is a wordless beat (`{ dur }`, [core/sound.md](../core/sound.md#the-narration-file)) that plays the file from `audio/sfx/` with `sfx()` and types its words with the kit's `say()`, each line at the time Whisper gave it, so the reader can follow a crackling voice; level the file with `level.py --lufs -14 --peak -1.5` so it sits with the voice, then trust the ear, since a thin radio band sounds quieter than it measures. `music.py gaps` names that beat's quiet bed as the effect's, not as a hole. The `open` beat of `site/apollo-13/ch01/` does all this, each line's speaker in the accent beside it.
+- **On a page** (a scroll story, an explorable page), the reader starts it: a native `<audio controls preload="metadata">` on its card, its transcript beside it as the card's text, levelled to about −16 LUFS (`level.py --lufs -16`), and a line saying when the file is edited ("the recording skips two stretches"). A sound that plays itself as the reader scrolls startles, and a browser blocks it anyway until the reader has clicked. `explore.py check` and the scroll kit's `e2e.py` load every `<audio>` file a page names.
+
 ## Team
 
 The general shape is in [core/team.md](../core/team.md); the director passes are as in [core/review.md](../core/review.md#review-rounds).
@@ -102,5 +120,5 @@ Each shape splits the work its own way: [documentary.md](documentary.md#team), [
 The loop is in [core/review.md](../core/review.md#review-rounds). For a film:
 
 - **Round 1, on the sheets**, against the reference film or an approved episode. On Foucault it found ten must-fix defects, about half the wrong figure on screen while another was named.
-- **Round 2, on the exported MP4**, by another fresh director who watches as a viewer: frames every half second on contact sheets, the first frame alone at full size, the audio transcribed with word times (Whisper fed by ffmpeg, as [core/sound.md](../core/sound.md#a-real-recording-used-as-itself) shows) and its loudness measured, each against the script, its sources and the approved films' exports. This round is the lever: each of *The Pandemic*'s six shorts had passed its worker's checks and still had one to three must-fix faults, most the picture saying something other than the voice ("even the vaccinated" drawn as protection). It is also the slowest step, so plan for it: on *Apollo 13*'s 4.6-minute MP4 the director took about 83 minutes and 200k tokens (frames every 0.5 s, two Whisper models) and found three faults no check had, among them three names on one face. A first pass on frames every second, then every half second only on the stretches that move or that the first pass doubted, reads half the frames or fewer.
+- **Round 2, on the exported MP4**, by another fresh director who watches as a viewer: frames every half second on contact sheets, the first frame alone at full size, the audio transcribed with word times (Whisper fed by ffmpeg, as [A real recording](#a-real-recording-used-as-itself) shows) and its loudness measured, each against the script, its sources and the approved films' exports. This round is the lever: each of *The Pandemic*'s six shorts had passed its worker's checks and still had one to three must-fix faults, most the picture saying something other than the voice ("even the vaccinated" drawn as protection). It is also the slowest step, so plan for it: on *Apollo 13*'s 4.6-minute MP4 the director took about 83 minutes and 200k tokens (frames every 0.5 s, two Whisper models) and found three faults no check had, among them three names on one face. A first pass on frames every second, then every half second only on the stretches that move or that the first pass doubted, reads half the frames or fewer.
 - **Check a director's measurement** before it goes back as work: one reported loudness no other measurement matched, and a cut "a second late" was Whisper starting a word at the pause before it; check a lag against the clip's own silences, not the transcript alone.

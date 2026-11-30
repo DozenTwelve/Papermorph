@@ -14,7 +14,7 @@ Laying out a chapter shows what the library lacks: a new prop, a place, a real p
 
 - Incoming files go to `books/<book>/images/inbox/` with `SOURCES.md` (origin URL, author, licence). Prefer public domain or CC0/CC-BY; record attribution where required.
 - A processing script in `books/<book>/images/` turns them into `site/<book>/img/` (crop, recolour, scale, compress), so every output can be rebuilt; `SKILL/scripts/sprites.py` has the common steps: integer nearest-neighbour scaling, colour mapping, pixel art from text rows, and assembling frames into one sheet with a JSON layout. Credits for published images go in `site/<book>/img/CREDITS.md`.
-- Sprite animation: put a character's frames in one sheet and switch frames by changing a nested `<svg>`'s viewBox; changing an `<image href>` per frame can refetch. Pixel art is drawn at an integer scale with `image-rendering: pixelated` and pre-scaled files.
+- Sprite animation: put a character's frames in one sheet and switch frames by changing a nested `<svg>`'s viewBox; changing an `<image href>` per frame can refetch. Pixel art is drawn at an integer scale with `style="image-rendering: pixelated"` and the file pre-scaled (nearest neighbour), so it stays crisp where the style is ignored.
 - One large detailed object (a planet, a map) is cheaper as a single image than as many shapes ([engine.md](../core/engine.md#performance-firefox)).
 
 Pictures from an image model (when a book agrees a budget) go through `paint.py` and `painted.py` ([painting.md](../picture-books/painting.md)).
