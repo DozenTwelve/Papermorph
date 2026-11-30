@@ -37,7 +37,7 @@ const CHAPTER = { number: 1, title: 'Shooting an Elephant', minutes: 9, language
 const OPEN_PRE = 5.5;   // the shot, the trumpet and the title in the black, before Orwell's first sentence
 const SIGHT = { x: 800, y: 430, r: 330 };
 // this film's close-up bands: across under their subject, at the top for a high or low one, else at the foot
-const CLOSE = { follow: true, low: 820 };
+const CLOSE = { follow: true, low: 790 };
 
 // the view through the rifle's sight: the elephant in a circle, black around it, a post-and-crosshair reticle
 function sight(p, name, id) {
@@ -761,9 +761,9 @@ const BEATS = [
 
     // "I had already made up my mind that imperialism was an evil thing."
     t = m('s5') - .2; p = cut(t);
-    const em = pic(p, 'map-empire', { x: 800, y: 450, h: 800, at: t, from: [0, 0], dur: .6 });
+    const em = pic(p, 'map-empire', { x: 800, y: 410, h: 700, at: t, from: [0, 0], dur: .6 });
     push(em, t, m('theo'), 1.05);
-    tag(p, 'Imperial Federation: the British Empire in 1886', 800, 880, t + .5, { anchor: 'middle', size: 24 });
+    tag(p, 'Imperial Federation: the British Empire in 1886', 800, 808, t + .5, { anchor: 'middle', size: 24 });
     tw(em, { o: .16 }, m('imp') - .3, .5);
     key(p, 'Imperialism', 800, 470, m('imp') - .1, { size: 160 });
     sayRed(p, ['an evil thing'], 800, 580, m('evil'), m('evil') + .7, { size: 58, anchor: 'middle' });
@@ -773,11 +773,11 @@ const BEATS = [
     t = m('theo') - .2; p = cut(t);
     say(p, ['Theoretically — and secretly, of course —'], 800, 110, m('theo'), m('for') - .3, { size: 44, anchor: 'middle', fill: COL.dim });
     const side = G(p, {});   // the two sides, which give way to the next picture's while he stays
-    const bu = pic(side, 'burmese', { x: 380, y: 560, h: 520, r: -2, at: t + .1, from: [-60, 0], dur: .6, o: .35 });
+    const bu = pic(side, 'burmese', { x: 380, y: 525, h: 470, r: -2, at: t + .1, from: [-60, 0], dur: .6, o: .35 });
     const rj = pic(side, 'raj', { x: 1250, y: 540, w: 540, r: 1.5, at: t + .3, from: [60, 0], dur: .6, o: .35 });
     keyRed(side, 'For', 380, 245, m('for'), { size: 120 });
     tw(bu, { o: 1 }, m('for'), .4);
-    tag(side, 'the Burmese', 380, 860, m('for') + .5, { anchor: 'middle', size: 34, fill: CREAM });
+    tag(side, 'the Burmese', 380, 800, m('for') + .5, { anchor: 'middle', size: 34, fill: CREAM });
     keyRed(side, 'Against', 1220, 245, m('against'), { size: 120 });
     tw(rj, { o: 1 }, m('against'), .4);
     tag(side, 'the British — Government House, Rangoon', 1220, 780, m('british'), { anchor: 'middle', size: 34, fill: CREAM });
@@ -883,10 +883,10 @@ const BEATS = [
 
     // "I took my rifle, an old .44 Winchester and much too small to kill an elephant." — he holds it
     t = m('q3') - .2; p = cut(t);
-    const of = pic(p, 'officer', { x: 800, y: 450, h: 760, at: t, from: [0, 0], dur: .5 });
+    const of = pic(p, 'officer', { x: 800, y: 405, h: 680, at: t, from: [0, 0], dur: .5 });
     push(of, t, m('small'), 1.04);
     // the rifle itself beside the one in his hands, joined by a line
-    const gi = gunInset(p, of, 'officer', [.38, .455], 'winchester-bw', 'an old .44 Winchester', { x: 1150, y: 690, w: 780, r: -1.5 }, m('w44') - .3);
+    const gi = gunInset(p, of, 'officer', [.38, .455], 'winchester-bw', 'an old .44 Winchester', { x: 1150, y: 635, w: 780, r: -1.5 }, m('w44') - .3);
     hide(gi, m('small') - .3, .3);
     // "… and much too small to kill an elephant": the man and his rifle against the elephant, both in silhouette
     t = m('small') - .3; p = cut(t, .3);
@@ -910,13 +910,13 @@ const BEATS = [
 
     // "It was not, of course, a wild elephant, but a tame one which had gone 'must'."
     t = m('q4') - .2; p = cut(t);
-    const cn = pic(p, 'chained', { x: 800, y: 450, h: 760, at: t, from: [0, 30], dur: .6, o: .08 });
+    const cn = pic(p, 'chained', { x: 800, y: 420, h: 700, at: t, from: [0, 30], dur: .6, o: .08 });
     push(cn, t, m('must'), 1.05);
     const wild = key(p, 'Wild', 800, 500, m('q4') + 1.0, { size: 190 });
     const ws = strike(p, wild, 800, 500, m('tame') - .3, 190);
     hide(wild, m('tame') + .1, .3); hide(ws, m('tame') + .1, .3);
     tw(cn, { o: 1 }, m('tame'), .4);
-    tag(p, 'a tame elephant and its mahouts, about 1920', 800, 875, m('tame'), { anchor: 'middle', size: 26 });
+    tag(p, 'a tame elephant and its mahouts, about 1920', 800, 808, m('tame'), { anchor: 'middle', size: 26 });
     // "… which had gone 'must'": chained by the foreleg, it snaps the chain and charges; then a tracking shot: the elephant
     // runs on the spot while the ground rolls in from the left with a bamboo hut, a cow and a fruit stall on it, each
     // knocked down as its word is said ("… destroyed somebody's bamboo hut, killed a cow and raided some fruit-stalls")
@@ -998,7 +998,7 @@ const BEATS = [
     put(mk('circle', { cx: lx, cy: ly, r: 9, fill: 'none', stroke: CREAM, 'stroke-width': 3 }, p), { o: 0 });
     show(p.lastChild, m('erifle') - .1, .2);
     pic(p, 'double-rifle-bw', { x: 1260, y: 690, w: 560, r: 1.5, at: m('erifle') + .1, from: [60, 0], dur: .45 });
-    key(p, 'An elephant rifle', 1260, 820, m('erifle') + .3, { size: 46 });
+    key(p, 'An elephant rifle', 1260, 798, m('erifle') + .3, { size: 46 });
   }, { pre: 1.6 }],
 
   // Part 3, the crowd: one take; the rifle comes, the crowd follows him down to the paddy, the elephant grazes
@@ -1117,9 +1117,9 @@ const BEATS = [
 
     // "They were watching me as they would watch a conjurer about to perform a trick."
     let t = m('s3') - .2; p = cut(t);
-    const cj = pic(p, 'conjurer', { x: 800, y: 450, h: 820, at: t, from: [0, 0], dur: .5 });
+    const cj = pic(p, 'conjurer', { x: 800, y: 405, h: 720, at: t, from: [0, 0], dur: .5 });
     push(cj, t, m('shoot') + 1.5, 1.08);
-    tag(p, 'a conjurer: Kellar’s levitation, a poster of 1894', 800, 885, m('conjurer'), { size: 26, fill: CREAM, anchor: 'middle' });
+    tag(p, 'a conjurer: Kellar’s levitation, a poster of 1894', 800, 808, m('conjurer'), { size: 26, fill: CREAM, anchor: 'middle' });
 
     // "And suddenly I realized that I should have to shoot the elephant after all."
     tw(cj, { o: .25 }, m('s4') + .6, .6);

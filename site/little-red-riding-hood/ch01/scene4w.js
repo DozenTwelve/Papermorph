@@ -81,6 +81,7 @@ function scene4w(p, D) {
   const pick = flowerProp(st, s4w_PICK.col);
   prop(fore, `<g filter="url(#paper)">${s4w_TUFTS.map(([x, h]) => `<path d="M${x},1000 Q${x - 20},${1000 - h * .6} ${x - 34},${1000 - h} Q${x},${1000 - h * .5} ${x + 10},${1000 - h * 1.1} Q${x + 18},${1000 - h * .5} ${x + 44},${1000 - h * .8} Q${x + 30},${1000 - h * .3} ${x + 40},1000 Z" fill="#4f7d3c"/>`).join('')}</g>`);
   const foreRecs = s4w_FORE.map(([x, h, r, col], i) => ({ el: prop(fore, s4w_bloomSVG(h, r, col)), g: fore, x, y: 1000, h, R: 1.67 * r, s: 1, col, ph: i * 1.7, fore: true }));
+  foreRecs[s4w_HERO].y -= 60;   // up from the set's place, so the game frame shows its whole box and the hint's stars round it
   flowers.push(...foreRecs);
   const flyG = mk('g', {}, cam.world);   // the picked flower on its way, then in her bunch: in front of everything, k 1
   const headF = red.g.querySelector('[data-p="headF"]'), eyes = [...headF.querySelectorAll('.eyeO, .eyeC')];
