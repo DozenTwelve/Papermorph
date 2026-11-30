@@ -369,16 +369,15 @@ function scope(p, fill, { small = false } = {}) {
   return g;
 }
 
-// a shot the reader fires: the beat's ask. While the page waits (after the narration), the mouse moves the view under the
-// cross-hairs and a line says how to fire; each click (or Space, Enter) fires: a flash, the bang at once; after n shots
-// the film goes on. The next beat opens with the same bang for the video, which the page silences when it was fired here.
+// a shot the reader fires: the beat's ask, on the kit's moment(). While the page waits (after the narration), the mouse
+// moves the view under the cross-hairs and a line says how to fire; each click (or Space, Enter) fires: a flash, the
+// bang at once; after n shots the film goes on. The next beat opens with the same bang for the video, which the page
+// silences when it was fired here.
 const LIVE = {};
 function fireAsk(n, next, { small = false, head } = {}) {
-  return done => {
-    const i = P.i, gen = P.gen, stage = document.getElementById('stage');   // gen: this start of the beat (a replay is another)
-    let fired = 0, ox = 0, oy = 0, tx = 0, ty = 0, alive = true;
-    const hint = mk('text', { x: 800, y: 870, 'text-anchor': 'middle', 'font-family': SER, 'font-style': 'italic', 'font-size': 34, fill: CREAM, opacity: 0 }, stage);
-    hint.textContent = n > 1 ? `click to fire  ·  ${n} shots` : 'click to fire';
+  return moment(n, () => {
+    const stage = document.getElementById('stage');
+    let ox = 0, oy = 0, tx = 0, ty = 0;
     const flash = mk('rect', { x: 0, y: 0, width: 1600, height: 900, fill: '#fff8e8', opacity: 0, 'pointer-events': 'none' }, stage);
     const shotSnd = `audio/sfx/${small ? 'rifle-small' : 'rifle'}.mp3`;
     const clamp1 = v => Math.max(-1, Math.min(1, v));
@@ -391,47 +390,36 @@ function fireAsk(n, next, { small = false, head } = {}) {
       const span = (lo, size, c) => { const a0 = c + r - (lo + size) + m_, a1 = c - r - lo - m_; return a0 <= a1 ? [a0, a1] : [0, 0]; };
       return [span(bb.x, bb.width, SCOPE.x), span(bb.y, bb.height, SCOPE.y)];
     };   // measured while waiting, when the sight's picture is in place
-    const move = e => {   // the whole window: leaving the player holds the aim at its edge
-      if (!P.waiting) return;
-      if (!room || !(room[0][1] - room[0][0] + room[1][1] - room[1][0])) room = measure();
-      const b = stage.getBoundingClientRect(), mx = clamp1(((e.clientX - b.left) / b.width - .5) * 2), my = clamp1(((e.clientY - b.top) / b.height - .5) * 2);
-      tx = (room[0][0] + room[0][1]) / 2 - mx * (room[0][1] - room[0][0]) / 2; ty = (room[1][0] + room[1][1]) / 2 - my * (room[1][1] - room[1][0]) / 2;
-    };
-    const fire = () => {
-      if (!alive || P.gen !== gen || !P.waiting) return;
-      fired++;
-      const a = new Audio(shotSnd); a.volume = Math.min(1, +($('volume')?.value ?? 1)); a.play().catch(() => {});
-      flash.animate([{ opacity: .8 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
-      const sc = window.CURRENT_SCOPE?.shot;
-      if (sc) {   // where the cross-hairs are on the picture, in the picture's own coordinates
-        const st = stage.getScreenCTM(), gm = sc.g.getScreenCTM(), pt = stage.createSVGPoint(); pt.x = SCOPE.x; pt.y = SCOPE.y;
-        const q = pt.matrixTransform(st).matrixTransform(gm.inverse()), [W, H] = ART[sc.name], k = sc.g._w / W, iw = (W - 112) * k, ih = (H - 112) * k;
-        woundDefs(); hole(mk('g', { style: 'mix-blend-mode:multiply' }, sc.g), q.x, q.y, (head ?? 3) + fired, k * 1.9);
-        if (head !== undefined && WOUND[sc.name]) {
-          const [ax, ay] = WOUND[sc.name], c = v => Math.max(-.07, Math.min(.07, v));
-          HITS[head] = [c(q.x / iw + .5 - ax), c(q.y / ih + .5 - ay)];
+    return {
+      move: e => {
+        if (!room || !(room[0][1] - room[0][0] + room[1][1] - room[1][0])) room = measure();
+        const b = stage.getBoundingClientRect(), mx = clamp1(((e.clientX - b.left) / b.width - .5) * 2), my = clamp1(((e.clientY - b.top) / b.height - .5) * 2);
+        tx = (room[0][0] + room[0][1]) / 2 - mx * (room[0][1] - room[0][0]) / 2; ty = (room[1][0] + room[1][1]) / 2 - my * (room[1][1] - room[1][0]) / 2;
+      },
+      act: fired => {
+        const a = new Audio(shotSnd); a.volume = Math.min(1, +($('volume')?.value ?? 1)); a.play().catch(() => {});
+        flash.animate([{ opacity: .8 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+        const sc = window.CURRENT_SCOPE?.shot;
+        if (sc) {   // where the cross-hairs are on the picture, in the picture's own coordinates
+          const st = stage.getScreenCTM(), gm = sc.g.getScreenCTM(), pt = stage.createSVGPoint(); pt.x = SCOPE.x; pt.y = SCOPE.y;
+          const q = pt.matrixTransform(st).matrixTransform(gm.inverse()), [W, H] = ART[sc.name], k = sc.g._w / W, iw = (W - 112) * k, ih = (H - 112) * k;
+          woundDefs(); hole(mk('g', { style: 'mix-blend-mode:multiply' }, sc.g), q.x, q.y, (head ?? 3) + fired, k * 1.9);
+          if (head !== undefined && WOUND[sc.name]) {
+            const [ax, ay] = WOUND[sc.name], c = v => Math.max(-.07, Math.min(.07, v));
+            HITS[head] = [c(q.x / iw + .5 - ax), c(q.y / ih + .5 - ay)];
+          }
         }
-      }
-      if (window.CURRENT_SCOPE) window.CURRENT_SCOPE.animate([{ transform: `translate(${ox}px,${oy - 40}px)` }, { transform: `translate(${ox}px,${oy}px)` }], { duration: 220 });
-      if (fired >= n) { LIVE[next] = true; cleanup(); setTimeout(() => { if (P.gen === gen) done(); }, small ? 250 : 500); }
-    };
-    const key = e => { if ((e.key === ' ' || e.key === 'Enter') && P.waiting && P.gen === gen) { e.preventDefault(); e.stopPropagation(); fire(); } };
-    const cleanup = () => { alive = false; stage.style.cursor = ''; stage.removeEventListener('click', fire); removeEventListener('pointermove', move); removeEventListener('keydown', key, true); hint.remove(); setTimeout(() => flash.remove(), 400); };
-    stage.addEventListener('click', fire); addEventListener('pointermove', move); addEventListener('keydown', key, true);
-    const tick = () => {
-      if (!alive) return;
-      if (P.gen !== gen) { cleanup(); return; }   // a seek away, or the beat replayed
-      stage.style.cursor = P.waiting ? 'none' : '';   // while he aims, the cross-hairs are the cursor
-      if (P.waiting) {
-        hint.setAttribute('opacity', .9);
+        if (window.CURRENT_SCOPE) window.CURRENT_SCOPE.animate([{ transform: `translate(${ox}px,${oy - 40}px)` }, { transform: `translate(${ox}px,${oy}px)` }], { duration: 220 });
+        if (fired >= n) LIVE[next] = true;
+      },
+      frame: () => {   // while he aims, the cross-hairs are the cursor
         ox += (tx - ox) * .2; oy += (ty - oy) * .2;
         const br = performance.now() / 1000, bx = 5 * Math.sin(br * 1.5), by = 7 * Math.sin(br * 1.1);
         window.CURRENT_SCOPE?.setAttribute('transform', `translate(${(ox + bx).toFixed(1)},${(oy + by).toFixed(1)})`);
-      }
-      requestAnimationFrame(tick);
+      },
+      end: () => setTimeout(() => flash.remove(), 400),
     };
-    requestAnimationFrame(tick);
-  };
+  }, { hint: n > 1 ? `click to fire  ·  ${n} shots` : 'click to fire', after: small ? .25 : .5, cursor: 'none' });
 }
 // the bang that opens a beat after a shot (silent on the page when the reader fired it there)
 function openingShots(id, times, small = false) {

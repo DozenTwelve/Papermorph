@@ -3,6 +3,7 @@
 // - closeups() on a picture narrower than the frame at its zoom stays centred and says so in the console, with the
 //   zoom that would reach the point; { ground: true } goes to the point (Apollo 13: three names on one face);
 //   its band stays centred unless { follow: true } (Shooting an Elephant), which puts it under the subject;
+// - moment() refuses a count or start it cannot use;
 // - say()'s mark overprints the words named and names a mark word no line has;
 // - dateChip()'s ground covers a long letter-spaced topic (Apollo 13: '17 April · South Pacific' ran off it).
 'use strict';
@@ -58,6 +59,12 @@ function load() {
   sb.say({}, ['“Would I please come and'], 800, 420, 0, 1, { mark: ['somthing'] });
   assert.ok(errors.length === 1 && errors[0].includes("'somthing'") && errors[0].includes('Would'), `a misspelt mark is named: ${errors}`);
 }
+{ // moment(): a count under 1 or a start that is not a function is an error at once, not a page that never goes on
+  const { sb } = load();
+  assert.throws(() => sb.moment(0, () => ({})), /1 or more/);
+  assert.throws(() => sb.moment(1, { act() {} }), /start a function/);
+  assert.strictEqual(typeof sb.moment(2, () => ({})), 'function', 'moment() gives the beat its ask');
+}
 { // a long topic in spaced capitals: the ground is as wide as the measured text plus the spacing
   const { sb, rects } = load(), topic = '17 April · South Pacific', size = 26;
   sb.dateChip({}, '1970', topic, 0, { ground: '#222' });
@@ -65,4 +72,4 @@ function load() {
   const right = rects[0].x + rects[0].width;   // the topic starts at x 3
   assert.ok(right >= 3 + text, `the chip's ground (to x ${right}) covers its topic (to x ${3 + text})`);
 }
-console.log('film kit: ok (closeups says where it cannot reach, ground: true reaches, follow moves the band; say names a misspelt mark; dateChip covers a long topic)');
+console.log('film kit: ok (closeups says where it cannot reach, ground: true reaches, follow moves the band; say names a misspelt mark; moment refuses bad arguments; dateChip covers a long topic)');

@@ -300,6 +300,46 @@ function epigraph(p, name, who, lines, tin, tq, tq1, tout) {
   return g;
 }
 
+// an interactive moment: a beat's ask that waits for the reader to act n times (a click on the stage, Space or Enter)
+// and then lets the film go on, `after` s after the last act. start() runs at each start of the beat and returns its
+// handlers, all optional: act(k) on the k-th act (a flash, a bang: answer at once), move(e) on every pointer move while
+// waiting, frame() every frame while waiting, end() once the moment is over. Acts count only while the page waits
+// (P.waiting, once the narration and the beat's tweens are over); a step back or a replay (P.gen changes) removes the
+// listeners and calls end() without done(). hint is a line at the stage's foot while it waits, cursor the stage's
+// cursor then ('none' for a sight that is its own cursor). Shooting an Elephant's fireAsk is built on it
+function moment(n, start, { hint = '', after = .5, cursor = '' } = {}) {
+  if (!(n >= 1) || typeof start !== 'function') throw new Error(`moment(${n}, …): n is how many acts (1 or more) and start a function returning { act, move, frame, end }`);
+  return done => {
+    const gen = P.gen, stage = document.getElementById('stage');   // gen: this start of the beat (a replay is another)
+    let k = 0, alive = true;
+    const line = hint && mk('text', { x: 800, y: 870, 'text-anchor': 'middle', 'font-family': SER, 'font-style': 'italic', 'font-size': 34, fill: CREAM, opacity: 0 }, stage);
+    if (line) line.textContent = hint;
+    const on = start() || {};
+    const act = () => {
+      if (!alive || P.gen !== gen || !P.waiting) return;
+      on.act?.(++k);
+      if (k >= n) { end(); setTimeout(() => { if (P.gen === gen) done(); }, after * 1000); }
+    };
+    const key = e => { if ((e.key === ' ' || e.key === 'Enter') && P.waiting && P.gen === gen) { e.preventDefault(); e.stopPropagation(); act(); } };
+    const move = e => { if (P.waiting) on.move?.(e); };   // the whole window: leaving the player keeps the last move
+    const end = () => {
+      alive = false; stage.style.cursor = '';
+      stage.removeEventListener('click', act); removeEventListener('pointermove', move); removeEventListener('keydown', key, true);
+      if (line) line.remove();
+      on.end?.();
+    };
+    stage.addEventListener('click', act); addEventListener('pointermove', move); addEventListener('keydown', key, true);
+    const tick = () => {
+      if (!alive) return;
+      if (P.gen !== gen) { end(); return; }
+      stage.style.cursor = P.waiting ? cursor : '';
+      if (P.waiting) { if (line) line.setAttribute('opacity', .9); on.frame?.(); }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+}
+
 /* ---------- this film's own pieces ---------- */
 
 /* ---------- Proteus: one cut-paper body that changes shape ----------
