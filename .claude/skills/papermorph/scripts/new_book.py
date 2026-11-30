@@ -182,6 +182,8 @@ def start(a, root, ch, site, work, content):
             (site / ch / 'audio' / 'sfx').mkdir(parents=True, exist_ok=True)
         else:
             copy(PB / 'series.html', site / 'index.html')   # a single film is a series of one
+            if subprocess.run([sys.executable, str(HERE / 'commons.py'), 'credits', str(site / 'index.html')], stdout=subprocess.DEVNULL).returncode:
+                sys.exit('commons.py credits could not add the credits section to the series page')
         copy(kit / 'chapter.html', site / ch / 'index.html')
         fresh_narration = keep_or_copy(kit / 'narration.en.json', narration)
         (site / 'img' / 'art.js').write_text('window.ART = {};\n')   # prep.py fills it
@@ -234,6 +236,9 @@ def start(a, root, ch, site, work, content):
     if a.maps:
         print(f'  uv run --with pillow python3 {S}/geo.py {q(site / "img")} --globe {q(site / "lib")}')
     print(f'  python3 {S}/serve.py 8765 site   # then open http://localhost:8765/{a.book}/{ch}/')
+    if a.kind == 'documentary':
+        print(f'  after each download, the series page\'s credits: python3 {S}/commons.py credits {q(site / "index.html")} '
+              f'{q(work / "art" / "found" / "SOURCES.tsv")} {q(work / "music" / "SOURCES.tsv")}')
     if a.kind in ('picture', 'documentary'):   # the series page's header picture: no step makes it on its own
         print(f'  later, the series page\'s img/cover.webp (its <img> is commented out until it exists): uv run --with playwright --with pillow '
               f'python {S}/shot.py {ch} --out {q(work / "review" / "stills")} BEAT:SECONDS --webp 1400 --name cover '
@@ -330,7 +335,8 @@ def selftest():
     narration file was once replaced by the kit's sample). The engine step is stubbed: this checks the copying only."""
     import tempfile, types
     real_run = subprocess.run
-    subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0)
+    # the engine step stubbed; commons.py credits (a documentary's credits section) runs for real
+    subprocess.run = lambda *a, **k: real_run(*a, **k) if str(a[0][1]).endswith('commons.py') else types.SimpleNamespace(returncode=0)
     try:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -357,12 +363,14 @@ def selftest():
             page = (root / 'site' / 'b-two' / 'ch02' / 'index.html').read_text()
             assert 'number: 2,' in page and "next: '../ch02/'" not in page, 'ch02 kept the template\'s number or next'
             assert '"slug": "b-two"' in (root / 'books' / 'b-two' / 'style.json').read_text(), 'the kit\'s slug stayed'
+            series = (root / 'site' / 'b-documentary' / 'index.html').read_text()
+            assert '<section class="credits"' in series and '<!-- /credits lists -->' in series, 'the documentary\'s series page has no credits section'
             sh = (root / 'tools' / 'b-picture' / 'audio.sh').read_text()
             assert f'SKILL={shlex.quote(str(HERE.parent))}' in sh and 'narration.ja.json' in sh and 'audio/ja"' in sh, sh
     finally:
         subprocess.run = real_run
     print('new_book selftest: ok (a narration file and style.json already there are kept, every kind; bad slugs stop; '
-          '--chapter N; audio.sh)')
+          '--chapter N; audio.sh; a documentary\'s credits section)')
 
 
 if __name__ == '__main__':

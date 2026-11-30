@@ -6,6 +6,7 @@
     python3 commons.py preview "File:A.jpg" "File:B.jpg" --out books/<book>/art/preview   # 700 px thumbs, 0.jpg, 1.jpg ...
     python3 commons.py get "File:Title.jpg" bosch.jpg --out books/<book>/art/found [--page 3]
     python3 commons.py get "File:Title.ogg" m1-folia --audio --out books/<book>/music   # the file's extension is added
+    python3 commons.py credits site/<book>/index.html books/<book>/art/found/SOURCES.tsv books/<book>/music/SOURCES.tsv
 
 Only public domain and CC0 are downloaded: the licence (Commons' LicenseShortName) must start with "public domain",
 "cc0" or "pd" (PDM-owner counts), else the script refuses. A file with restrictions (trademarked, personality rights)
@@ -18,6 +19,12 @@ WebP up to 1920 px come as the original, wider ones as a 1920 px rendering; SVG,
 rendering (--page picks a page of a scan), TIFF as the largest standard width it has (1280 px for a 1500 px TIFF).
 The name's extension must be the served one (.png for an SVG; leave it off to have it added). Recordings come as the
 original file. Previews (small thumbs) skip the licence check: they are for looking, not for the film.
+
+credits writes a film's "Sources and credits" section on its series page from the sources logs: one list a log
+(Pictures, or Music for a log of recordings; LOG=Heading names it), one line a row (title linked to its source, author,
+licence linked to its terms). The first run adds the section after </main>, its style before </style>, and a paragraph
+to write by hand (where the narration's facts came from, the voice, the type); later runs rewrite only the lists, so
+rerun it after every download. Run with no log, it adds the empty section (new_book.py does this for a documentary).
 
 Recordings: a composition can be centuries old while a recording of it is still protected. Commons marks some
 1950s-60s recordings (Karajan, Walter) public domain under EU rules; in the US they are protected until 2067, so
@@ -135,16 +142,69 @@ def preview(titles, out):
         fn = os.path.join(out, f"{i}.jpg"); fetch(ii["thumburl"], fn); print(fn, t)
 
 
+CREDITS_CSS = """  .credits { max-width: 1180px; margin: 0 auto; padding: 8px 24px 70px; color: var(--soft); font-size: 15px; line-height: 1.6; }
+  .credits h3 { margin: 18px 0 6px; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+  .credits ul { margin: 0; padding-left: 18px; columns: 2 340px; }
+"""
+CREDITS = """<section class="credits" id="credits">
+  <h2>Sources and credits</h2>
+  <!-- by hand: what the narration's facts were checked against (films.md, Checking the facts), the voice, made pictures -->
+  <p>Narration written from SOURCES. Voice: VOICE. Type: Oswald and EB Garamond (SIL Open Font License, <code>lib/fonts/</code>).</p>
+  <!-- credits lists: commons.py credits writes from here to the end mark from SOURCES.tsv; rerun it, do not edit -->
+  <!-- /credits lists -->
+</section>
+"""
+START, END = "<!-- credits lists:", "<!-- /credits lists -->"
+
+
+def credits(page, logs):
+    """The credits section's lists from the sources logs (see the top of this file)."""
+    esc = lambda x: html.escape(x, quote=True)
+    link = lambda text, url: f'<a href="{esc(url)}">{esc(text)}</a>' if url.startswith("http") else esc(text)
+    out = []
+    for arg in logs:
+        log, _, head = arg.partition("=")
+        if not os.path.exists(log):
+            sys.exit(f"credits: no sources log {log}")
+        rows = [dict(zip(HEAD.rstrip("\n").split("\t"), l.rstrip("\n").split("\t"))) for l in open(log, encoding="utf-8") if l.strip()]
+        rows = [r for r in rows if r.get("file") != "file"]
+        if not rows:
+            print(f"credits: {log} has no rows: no list for it", file=sys.stderr); continue
+        audio = all(os.path.splitext(r["file"])[1].lower() in (".ogg", ".oga", ".opus", ".mp3", ".wav", ".flac", ".m4a") for r in rows)
+        items = []
+        for r in rows:
+            title = re.sub(r"^File:", "", r.get("title", "")).strip() or r["file"]
+            title = re.sub(r"\.(jpe?g|png|gif|webp|tiff?|svg|djvu|pdf|ogg|oga|opus|mp3|wav|flac|m4a)(?= \(page|$)", "", title, flags=re.I).replace("_", " ")
+            who = [x for x in (r.get("author", ""), r.get("credit", "")) if x and x != "?"]
+            who = who[:1] + [x for x in who[1:] if x not in who[0]]   # the collection only where it adds to the author
+            lic = r.get("licence", "") or "?"
+            items.append("    <li>" + ", ".join([link(title, r.get("source", "")), *map(esc, who), link(lic, r.get("licence url", ""))]) + "</li>")
+        out.append(f"  <h3>{esc(head or ('Music' if audio else 'Pictures'))}</h3>\n  <ul>\n" + "\n".join(items) + "\n  </ul>")
+    s = open(page, encoding="utf-8").read()
+    if START not in s:   # the first run: the section, empty, and its style
+        if "</main>" not in s or "</style>" not in s:
+            sys.exit(f"credits: {page} has no credits section and no </main> and </style> to add one after")
+        s = s.replace("</style>", CREDITS_CSS + "</style>", 1).replace("</main>", "</main>\n" + CREDITS.rstrip("\n"), 1)
+        print(f"credits: added the section to {page}; write its first paragraph by hand")
+    a = s.index(START); a = s.index("-->", a) + 3; b = s.index(END, a)
+    s = s[:a] + "\n" + "".join(x + "\n" for x in out) + "  " + s[b:]
+    open(page, "w", encoding="utf-8").write(s)
+    print(f"credits: {page}: {sum(x.count('<li>') for x in out)} lines from {len(out)} list(s)")
+
+
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 sub = ap.add_subparsers(dest="cmd", required=True)
 s = sub.add_parser("search"); s.add_argument("query"); s.add_argument("-n", type=int, help="results (12, or 15 with --audio)"); s.add_argument("--audio", action="store_true")
 g = sub.add_parser("get"); g.add_argument("title"); g.add_argument("name"); g.add_argument("--out", required=True)
 g.add_argument("--sources", help="sources log (default OUT/SOURCES.tsv)"); g.add_argument("--page"); g.add_argument("--audio", action="store_true")
 v = sub.add_parser("preview"); v.add_argument("titles", nargs="+"); v.add_argument("--out", required=True)
+c = sub.add_parser("credits"); c.add_argument("page", help="the series page (site/<book>/index.html)")
+c.add_argument("logs", nargs="*", help="sources logs, each LOG or LOG=Heading")
 a = ap.parse_args()
 try:
     if a.cmd == "search": search(a.query, a.n, a.audio)
     elif a.cmd == "get": get(a.title, a.name, a.out, a.sources, a.page, a.audio)
+    elif a.cmd == "credits": credits(a.page, a.logs)
     else: preview(a.titles, a.out)
 except urllib.error.HTTPError as e:
     sys.exit("Commons rate limited this; retry later" if e.code == 429 else f"HTTP {e.code} {e.reason}: {e.url}")

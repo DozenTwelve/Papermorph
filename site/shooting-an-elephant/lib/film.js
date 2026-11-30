@@ -2,8 +2,8 @@
    This is the book's own copy: its look is set in lib/book.css (colours) and lib/fonts.css; add the film's recurring
    pieces at the end. Every helper is a pure function of the beat clock, so pause, seek, ?beat=N&t=S and export.py agree.
    Pictures are img/<name>.webp with their sizes in ART (img/art.js, from prep.py); traced drawings are LINES (lib/lines.js,
-   from trace.py); clips are FRAMES (img/frames.js, from frames.py). The fonts must be loaded before boot(): words are
-   measured on a canvas (chapter.html does this). */
+   from trace.py); clips are FRAMES (img/frames.js, from frames.py), or a film clip played live (clip(): img/<name>.mp4).
+   The fonts must be loaded before boot(): words are measured on a canvas (chapter.html does this). */
 'use strict';
 /* ---------- the look ---------- */
 // titles and key words; quotes and captions. Neither face has Arabic letters: an Arabic word takes the face after it
@@ -87,11 +87,12 @@ function strike(p, e, x, y, t0, size, anchor = 'middle') {
 // serif lines typed word by word between t0 and t1 (Chinese, Japanese and Korean characters one by one). The anchor is
 // where the line sits (start: its left end at x). A right-to-left line (Arabic) is one text with a <tspan> a word, so
 // the browser orders it (a Latin name or x + 3 = 7 inside it keeps its own order) and each word still appears in its
-// turn, from the right; it is upright, since Arabic has no italic. This book's say() also takes mark: the words of a
-// Latin line to print in the accent too, a copy under the word a little out of register (the kit's has no mark)
+// turn, from the right; it is upright, since Arabic has no italic. mark: words of a Latin line to overprint in the
+// accent, a copy under the word a little out of register (Shooting an Elephant's red); a mark word no line has is an
+// error naming the line's words
 const CJK = /[⺀-鿿가-힯豈-﫿＀-￯]|[^⺀-鿿가-힯豈-﫿＀-￯]+/g;
 function say(p, lines, x, y, t0, t1, { size = 44, fill = CREAM, italic = true, anchor = 'start', lh = 1.3, weight = 400, mark = [] } = {}) {
-  const g = G(p, {}), words = [];
+  const g = G(p, {}), words = [], bare = w => w.replace(/[^\p{L}']/gu, '');
   lines.forEach((ln, i) => {
     const rtl = isRTL(ln), it = italic && !rtl, style = it ? 'italic' : '', sp = wid(' ', size, SER, style, weight);
     if (rtl) {
@@ -112,7 +113,7 @@ function say(p, lines, x, y, t0, t1, { size = 44, fill = CREAM, italic = true, a
     ln.split(' ').forEach(word => (word.match(CJK) || ['']).forEach((w, j, ws) => {
       const e = T(g, w, { x: cx, y: y + i * size * lh, size, fill, font: SER, weight, o: 0 });
       if (it) e.setAttribute('font-style', 'italic');
-      if (mark.includes(w.replace(/[^\p{L}']/gu, ''))) {
+      if (mark.includes(bare(w))) {
         e._red = T(g, w, { x: cx + 3, y: y + i * size * lh + 2, size, fill: HOT, font: SER, weight, o: 0 });
         if (it) e._red.setAttribute('font-style', 'italic');
         g.insertBefore(e._red, e);
@@ -120,6 +121,8 @@ function say(p, lines, x, y, t0, t1, { size = 44, fill = CREAM, italic = true, a
       words.push(e); cx += wid(w, size, SER, style, weight) + (j === ws.length - 1 ? sp : 0);
     }));
   });
+  const missed = mark.filter(w => !words.some(e => bare(e.textContent) === w));
+  if (missed.length) console.error(`say: no ${missed.map(w => `'${w}'`).join(', ')} to mark in "${lines.join(' / ')}" (its words: ${[...new Set(words.map(e => bare(e.textContent)))].join(', ')})`);
   const chars = words.map(e => e.textContent.replace(/[\u200E\u200F\u2066\u2069]/g, '').length + 1), all = chars.reduce((a, b) => a + b, 0);
   let acc = 0;
   words.forEach((e, i) => {
@@ -184,17 +187,18 @@ function dots(p, n, box, r, seed, fill = CREAM) {
   const R = rng(seed), g = G(p, {});
   return { g, el: [...Array(n)].map(() => mk('circle', { cx: box[0] + R() * box[2], cy: box[1] + R() * box[3], r, fill }, g)).map(e => put(e, { o: 0 })) };
 }
-// close-ups inside a print as their words are spoken: shots [[mark, fx, fy, label, zoom, band]], fx/fy the point in the picture
+// close-ups inside a print as their words are spoken: shots [[mark, fx, fy, label, zoom]], fx/fy the point in the picture
 // (0..1 of the picture inside its border); a band names each one; back to the whole after. The view stays inside the
 // picture, so a point near its edge, or a picture narrower than the frame at that zoom, cannot be centred: the console
 // says so for each such shot (check.py lists it), with the zoom that would reach the point. { ground: true } goes to
-// the point anyway and lets the film's ground show beside the picture. This book's band follows its subject across
-// and goes to the top for a high or a low one (band 'top' or 'bottom' chooses); the kit's sits centred above the captions
-function closeups(p, g, name, shots, m, tBack, home, { ground = false } = {}) {
+// the point anyway and lets the film's ground show beside the picture. The band sits centred, at the top for a low
+// subject, else at y `low` (above the captions); { follow: true } moves it across under the subject and to the top for
+// a high one too (Shooting an Elephant, which sets low: 820)
+function closeups(p, g, name, shots, m, tBack, home, { ground = false, follow = false, low = CAPTION_TOP - 40 } = {}) {
   const [W, H] = artSize(name), k = g._w / W, iw = (W - 112) * k, ih = (H - 112) * k;   // a print's picture sits 56 px in
   // the farthest the view's centre can go from the picture's centre and keep the frame filled (none when it is narrower)
   const clamp = (v, lim) => ground ? v : lim <= 0 ? 0 : Math.max(-lim, Math.min(lim, v));
-  shots.forEach(([mark, fx, fy, label, Z = 3, band], i) => {
+  shots.forEach(([mark, fx, fy, label, Z = 3], i) => {
     const wx = (fx - .5) * iw, wy = (fy - .5) * ih, dx = clamp(wx, iw / 2 - 800 / Z), dy = clamp(wy, ih / 2 - 450 / Z), t0 = m(mark) - .15;
     if (Z * Math.abs(wx - dx) > 48 || Z * Math.abs(wy - dy) > 27) {   // more than 3 % of the frame off the point
       const need = Math.max(Math.abs(wx) < iw / 2 ? 800 / (iw / 2 - Math.abs(wx)) : Infinity, Math.abs(wy) < ih / 2 ? 450 / (ih / 2 - Math.abs(wy)) : Infinity);
@@ -202,9 +206,10 @@ function closeups(p, g, name, shots, m, tBack, home, { ground = false } = {}) {
         + `at the picture's edge (zoom ${Z}): ${isFinite(need) ? `a zoom of ${need.toFixed(1)} reaches it, or ` : ''}pass { ground: true } to go there with the ground beside the picture`);
     }
     tw(g, { s: Z, x: 800 - Z * dx, y: 450 - Z * dy, r: 0 }, t0, .35, out);
-    // the band sits under the subject itself (the view may stop short of centring a subject near the picture's edge)
+    // the band at the top for a low subject (or, following, a high one), else low; following, under the subject itself
+    // (the view may stop short of centring a subject near the picture's edge)
     const lw = wid(label.toUpperCase(), 72, KEY, '', 600) + 70, sx = 800 + Z * (wx - dx);
-    const l = G(p, { x: Math.max(lw / 2 + 30, Math.min(1570 - lw / 2, sx)), y: band ? (band === 'top' ? 130 : 820) : fy > .7 || fy < .45 ? 130 : 820, o: 0 });   // clear of the subject: top for a low or a high one
+    const l = G(p, { x: follow ? Math.max(lw / 2 + 30, Math.min(1570 - lw / 2, sx)) : 800, y: fy > .7 || (follow && fy < .45) ? 130 : low, o: 0 });
     mk('rect', { x: -lw / 2, y: -68, width: lw, height: 92, fill: COL.board }, l);
     T(l, label.toUpperCase(), { y: 0, size: 72, font: KEY, weight: 600, fill: CREAM, anchor: 'middle' });
     show(l, t0, .12);
@@ -249,17 +254,6 @@ function along(pts, q) {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
 
-// a picture with its credit or name under it, and a quote typed beside it (an epigraph): portrait left, the quote large
-function epigraph(p, name, who, lines, tin, tq, tq1, tout) {
-  const g = G(p, {});
-  pic(g, name, { x: 330, y: 430, h: 440, r: -2, at: tin, from: [-500, 0] });
-  tag(g, who, 330, 690, tin + .5, { anchor: 'middle', size: 30, fill: CREAM });
-  say(g, lines, 620, 330, tq, tq1, { size: 62 });
-  if (tout !== undefined) tw(g, { x: -200, o: 0 }, tout, .7, io);
-  return g;
-}
-
-/* ---------- this film's own pieces ---------- */
 // a video clip (img/<name>.mp4, muted) on the beat clock: it plays while the film plays and follows every pause and seek;
 // held on its last frame after it ends. shortcut: export.py seeks frame by frame without waiting for the video to decode,
 // so an exported clip may lag a frame; check the export, and render the clip as frames if it shows.
@@ -296,6 +290,57 @@ function clip(p, name, D, { x = 800, y = 450, w = 1600, h = 900, at = 0, o = 1, 
   return g;
 }
 
+// a picture with its credit or name under it, and a quote typed beside it (an epigraph): portrait left, the quote large
+function epigraph(p, name, who, lines, tin, tq, tq1, tout) {
+  const g = G(p, {});
+  pic(g, name, { x: 330, y: 430, h: 440, r: -2, at: tin, from: [-500, 0] });
+  tag(g, who, 330, 690, tin + .5, { anchor: 'middle', size: 30, fill: CREAM });
+  say(g, lines, 620, 330, tq, tq1, { size: 62 });
+  if (tout !== undefined) tw(g, { x: -200, o: 0 }, tout, .7, io);
+  return g;
+}
+
+// an interactive moment: a beat's ask that waits for the reader to act n times (a click on the stage, Space or Enter)
+// and then lets the film go on, `after` s after the last act. start() runs at each start of the beat and returns its
+// handlers, all optional: act(k) on the k-th act (a flash, a bang: answer at once), move(e) on every pointer move while
+// waiting, frame() every frame while waiting, end() once the moment is over. Acts count only while the page waits
+// (P.waiting, once the narration and the beat's tweens are over); a step back or a replay (P.gen changes) removes the
+// listeners and calls end() without done(). hint is a line at the stage's foot while it waits, cursor the stage's
+// cursor then ('none' for a sight that is its own cursor). Shooting an Elephant's fireAsk is built on it
+function moment(n, start, { hint = '', after = .5, cursor = '' } = {}) {
+  if (!(n >= 1) || typeof start !== 'function') throw new Error(`moment(${n}, …): n is how many acts (1 or more) and start a function returning { act, move, frame, end }`);
+  return done => {
+    const gen = P.gen, stage = document.getElementById('stage');   // gen: this start of the beat (a replay is another)
+    let k = 0, alive = true;
+    const line = hint && mk('text', { x: 800, y: 870, 'text-anchor': 'middle', 'font-family': SER, 'font-style': 'italic', 'font-size': 34, fill: CREAM, opacity: 0 }, stage);
+    if (line) line.textContent = hint;
+    const on = start() || {};
+    const act = () => {
+      if (!alive || P.gen !== gen || !P.waiting) return;
+      on.act?.(++k);
+      if (k >= n) { end(); setTimeout(() => { if (P.gen === gen) done(); }, after * 1000); }
+    };
+    const key = e => { if ((e.key === ' ' || e.key === 'Enter') && P.waiting && P.gen === gen) { e.preventDefault(); e.stopPropagation(); act(); } };
+    const move = e => { if (P.waiting) on.move?.(e); };   // the whole window: leaving the player keeps the last move
+    const end = () => {
+      alive = false; stage.style.cursor = '';
+      stage.removeEventListener('click', act); removeEventListener('pointermove', move); removeEventListener('keydown', key, true);
+      if (line) line.remove();
+      on.end?.();
+    };
+    stage.addEventListener('click', act); addEventListener('pointermove', move); addEventListener('keydown', key, true);
+    const tick = () => {
+      if (!alive) return;
+      if (P.gen !== gen) { end(); return; }
+      stage.style.cursor = P.waiting ? cursor : '';
+      if (P.waiting) { if (line) line.setAttribute('opacity', .9); on.frame?.(); }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+}
+
+/* ---------- this film's own pieces ---------- */
 // where the reader aimed before firing: the sight's picture follows the mouse (heavily, as a rifle does) until the
 // first click, and the shot keeps that aim on every replay of the opening
 const AIM = { x: 0, y: 0, tx: 0, ty: 0, lim: [260, 170] };
