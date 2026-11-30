@@ -2,7 +2,7 @@
 
 A picture book is a two-to-four-minute animated film (at most about 300 to 600 words of voice: [core/sound.md](../core/sound.md#length-from-words)) of paper puppets in front of sets, made from a story: a fairy tale, a joke, something that happened to the user, or a story book's PDF. The reference books, one for each look, are listed in [SKILL.md](../../SKILL.md#reference-books).
 
-This file covers the story, the shots, the sound and the team; [puppets.md](puppets.md) the paper puppets and the stop-motion look; [painting.md](painting.md) sets and props painted by an image model. The engine, player, checks, voices and music are shared with every book ([core/sound.md](../core/sound.md), [core/review.md](../core/review.md), [core/engine.md](../core/engine.md)).
+This file covers the story, the shots, the sound and the team; [puppets.md](puppets.md) the paper puppets and the stop-motion look; [painting.md](painting.md) sets and props painted by an image model. The engine, player, checks and voices are shared with every book ([core/sound.md](../core/sound.md), [core/review.md](../core/review.md), [core/engine.md](../core/engine.md)), effects and music with films ([films/effects-and-music.md](../films/effects-and-music.md)).
 
 ## Contents
 
@@ -40,7 +40,7 @@ For a look drawn in code or painted:
 3. Sound: voices, mouth shapes, one joined clip per scene with its word times, sound effects ([Sound](#sound)).
 4. Sets: sketch them in `sets.js`, bake them, and for a painted look paint them from the baked sketches ([painting.md](painting.md)). `bake_sets.py --ref` gives each set as one picture to show the user.
 5. The cast, shown to the user before the scenes are built on it: there is no cast-sheet script, but a scratch beat that stands every puppet in a row, at rest and in two of its key poses, taken with `shot.py --clean`, makes one. Then the scenes, one script per scene ([puppets.md](puppets.md)); bake the puppet pieces.
-6. Music, once the scenes' lengths have settled: `music.py cut` reads the episode's length from the page, so a track cut earlier has to be cut again after every change of length. Find or bring the track, cut it, then uncomment the `music()` line in `chapter.html` ([core/sound.md](../core/sound.md#music)).
+6. Music, once the scenes' lengths have settled: `music.py cut` reads the episode's length from the page, so a track cut earlier has to be cut again after every change of length. Find or bring the track, cut it, then uncomment the `music()` line in `chapter.html` ([effects-and-music.md](../films/effects-and-music.md#music)).
 7. Review rounds, then the user's viewing, then registering the episode.
 
 ### From a scanned book's own pictures
@@ -110,7 +110,7 @@ Everybody in the shot stays alive and stays there: extras blink and glance about
 
 ## Sound
 
-Voices, levels, effects and music work as in [core/sound.md](../core/sound.md); a picture book adds a cast that speaks on screen and one clip per scene.
+Voices and levels work as in [core/sound.md](../core/sound.md), effects and music as in [films/effects-and-music.md](../films/effects-and-music.md); a picture book adds a cast that speaks on screen and one clip per scene.
 
 - **Mouths** follow the words: `mouths.py` turns each line's word timings into mouth shapes (a Chinese or Japanese line opens and shuts once per character), and `lips(q, scene, pre, line…)` picks the frame's shape. Edge's word times run about a tenth of a second ahead of the sound (`eleven.py`'s are heard times and stay put); `mouths.py` and `join.py` move Edge's mouths and captions that much later and shut the mouth where the clip's sound stops, so a lip flap that leads or trails the voice is worth reporting.
 - **One clip per scene.** `join.py` joins a scene's lines into one clip with short pauses, and inserts silence where the action needs room (`line@T+S`: S seconds of silence T seconds into the line, after a word's sound has ended rather than where the next word begins; a hole inside a word, heard as the voice sticking, gets a WARNING with the word and the nearest pause) or after the last line (`name:S`, a stare or a tag). Gaps for a held stare, a fly landing, a class turning round belong here, not in rushed animation. `--words` writes every word's time in the scene clip beside the narration, for scene authors to time actions against (the beat clock adds the scene's `pre`). A `[[mark]]` in a line is `m('line.mark')` in the scene: the engine's mark clock, which the template's beat passes to its scene, already counts the scene's `pre` and the line's place in the joined clip (`TIMINGS[scene].marks` holds the same time without the `pre`), so adding `clipAt` to it times every marked action late by the line's start. Code outside the beat's `m` (a scene's frame function) gets the same time from `markAt(scene, pre, 'line.mark')` in `shared.js`. `clipAt`, `markAt` and `cueAt` throw on a scene, clip, mark or cue the timings lack, naming the ones there are, and `lips` with a clip `mouths.py` never saw says so in the console once: a misspelt name shows in `check.py` instead of as a mouth that never opens. One scene can be joined again alone: the others keep their entries in `shots.js`.
