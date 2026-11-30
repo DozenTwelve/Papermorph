@@ -36,6 +36,8 @@ const CHAPTER = { number: 1, title: 'Shooting an Elephant', minutes: 9, language
 
 const OPEN_PRE = 5.5;   // the shot, the trumpet and the title in the black, before Orwell's first sentence
 const SIGHT = { x: 800, y: 430, r: 330 };
+// this film's close-up bands: across under their subject, at the top for a high or low one, else at the foot
+const CLOSE = { follow: true, low: 820 };
 
 // the view through the rifle's sight: the elephant in a circle, black around it, a post-and-crosshair reticle
 function sight(p, name, id) {
@@ -755,7 +757,7 @@ const BEATS = [
     t = m('s3') - .2; p = cut(t);
     const fb = pic(p, 'football', { x: 800, y: 450, h: 720, at: t, from: [0, 30], dur: .6 });
     push(fb, t, m('ref') - .3, 1.06);
-    closeups(p, fb, 'football', [['ref', .89, .42, 'the referee', 3], ['laugh', .2, .42, 'the crowd', 2.2]], m, m('s4') - .5, { x: 800, y: 450 });
+    closeups(p, fb, 'football', [['ref', .89, .42, 'the referee', 3], ['laugh', .2, .42, 'the crowd', 2.2]], m, m('s4') - .5, { x: 800, y: 450 }, CLOSE);
     // "… looked the other way": close on him, he looks back over his shoulder and grins (the same photograph, altered)
     const refGrin = pic(fb, 'football-grin', { x: 0, y: 0, h: 720, o: 0 });
     show(refGrin, m('ref') + 1.6, .3, lin);
@@ -767,7 +769,7 @@ const BEATS = [
     // "… were the worst of all": the smallest novice looks back and grins at him (the same photograph, altered)
     const grin = pic(mk1, 'monks-turn', { x: 0, y: 0, h: 720, o: 0 });
     show(grin, m('priests') + 1, .35, lin);
-    closeups(p, mk1, 'monks', [['priests', .3, .82, 'young priests', 2.8]], m, m('s5'));
+    closeups(p, mk1, 'monks', [['priests', .3, .82, 'young priests', 2.8]], m, m('s5'), undefined, CLOSE);
 
     // "I had already made up my mind that imperialism was an evil thing."
     t = m('s5') - .2; p = cut(t);
@@ -1094,7 +1096,7 @@ const BEATS = [
     // "He was tearing up bunches of grass, beating them against his knees to clean them and stuffing them into his mouth."
     t = m('s7') - .2; p = cut(t);
     const gz = pic(p, 'graze', { x: 800, y: 450, h: 800, at: t, from: [0, 0], dur: .5 });
-    closeups(p, gz, 'graze', [['grass', .32, .55, 'grass', 2.2], ['knees', .38, .68, 'his knees', 2.2], ['mouth', .3, .37, 'his mouth', 2.4]], m, m('s8') - .5, { x: 800, y: 450 });
+    closeups(p, gz, 'graze', [['grass', .32, .55, 'grass', 2.2], ['knees', .38, .68, 'his knees', 2.2], ['mouth', .3, .37, 'his mouth', 2.4]], m, m('s8') - .5, { x: 800, y: 450 }, CLOSE);
     sfx('p3', m('knees') + .1, 'thud', .5); sfx('p3', m('knees') + .55, 'thud', .5);
 
     // "As soon as I saw the elephant, I knew with perfect certainty that I ought not to shoot him." "Moreover, I did not
@@ -1418,7 +1420,7 @@ const BEATS = [
     let p = panel(0);
     const cl = pic(p, 'club', { x: 800, y: 450, h: 800, at: 0, from: [0, 0], dur: .8 });
     push(cl, 0, m('s3'), 1.04);
-    closeups(p, cl, 'club', [['older', .17, .45, 'the older men', 1.8], ['younger', .78, .45, 'the younger men', 1.8]], m, m('s4') - .3, { x: 800, y: 450 });
+    closeups(p, cl, 'club', [['older', .17, .45, 'the older men', 1.8], ['younger', .78, .45, 'the younger men', 1.8]], m, m('s4') - .3, { x: 800, y: 450 }, CLOSE);
     // "And afterwards I was very glad that the coolie had been killed; it put me legally in the right and it gave me a
     // sufficient pretext for shooting the elephant."
     let t = m('s4') - .2; p = cut(t);

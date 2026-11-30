@@ -87,10 +87,12 @@ function strike(p, e, x, y, t0, size, anchor = 'middle') {
 // serif lines typed word by word between t0 and t1 (Chinese, Japanese and Korean characters one by one). The anchor is
 // where the line sits (start: its left end at x). A right-to-left line (Arabic) is one text with a <tspan> a word, so
 // the browser orders it (a Latin name or x + 3 = 7 inside it keeps its own order) and each word still appears in its
-// turn, from the right; it is upright, since Arabic has no italic
+// turn, from the right; it is upright, since Arabic has no italic. mark: words of a Latin line to overprint in the
+// accent, a copy under the word a little out of register (Shooting an Elephant's red); a mark word no line has is an
+// error naming the line's words
 const CJK = /[⺀-鿿가-힯豈-﫿＀-￯]|[^⺀-鿿가-힯豈-﫿＀-￯]+/g;
-function say(p, lines, x, y, t0, t1, { size = 44, fill = CREAM, italic = true, anchor = 'start', lh = 1.3, weight = 400 } = {}) {
-  const g = G(p, {}), words = [];
+function say(p, lines, x, y, t0, t1, { size = 44, fill = CREAM, italic = true, anchor = 'start', lh = 1.3, weight = 400, mark = [] } = {}) {
+  const g = G(p, {}), words = [], bare = w => w.replace(/[^\p{L}']/gu, '');
   lines.forEach((ln, i) => {
     const rtl = isRTL(ln), it = italic && !rtl, style = it ? 'italic' : '', sp = wid(' ', size, SER, style, weight);
     if (rtl) {
@@ -111,14 +113,21 @@ function say(p, lines, x, y, t0, t1, { size = 44, fill = CREAM, italic = true, a
     ln.split(' ').forEach(word => (word.match(CJK) || ['']).forEach((w, j, ws) => {
       const e = T(g, w, { x: cx, y: y + i * size * lh, size, fill, font: SER, weight, o: 0 });
       if (it) e.setAttribute('font-style', 'italic');
+      if (mark.includes(bare(w))) {
+        e._red = T(g, w, { x: cx + 3, y: y + i * size * lh + 2, size, fill: HOT, font: SER, weight, o: 0 });
+        if (it) e._red.setAttribute('font-style', 'italic');
+        g.insertBefore(e._red, e);
+      }
       words.push(e); cx += wid(w, size, SER, style, weight) + (j === ws.length - 1 ? sp : 0);
     }));
   });
+  const missed = mark.filter(w => !words.some(e => bare(e.textContent) === w));
+  if (missed.length) console.error(`say: no ${missed.map(w => `'${w}'`).join(', ')} to mark in "${lines.join(' / ')}" (its words: ${[...new Set(words.map(e => bare(e.textContent)))].join(', ')})`);
   const chars = words.map(e => e.textContent.replace(/[\u200E\u200F\u2066\u2069]/g, '').length + 1), all = chars.reduce((a, b) => a + b, 0);
   let acc = 0;
   words.forEach((e, i) => {
     const at = t1 === t0 ? t0 : t0 + (t1 - t0) * acc / all;
-    if (e.tagName === 'tspan') prog(q => e.setAttribute('fill-opacity', q), at, .25, lin); else show(e, at, .25, lin);
+    if (e.tagName === 'tspan') prog(q => e.setAttribute('fill-opacity', q), at, .25, lin); else { show(e, at, .25, lin); if (e._red) show(e._red, at, .25, lin); }
     acc += chars[i];
   });
   return g;
@@ -182,8 +191,10 @@ function dots(p, n, box, r, seed, fill = CREAM) {
 // (0..1 of the picture inside its border); a band names each one; back to the whole after. The view stays inside the
 // picture, so a point near its edge, or a picture narrower than the frame at that zoom, cannot be centred: the console
 // says so for each such shot (check.py lists it), with the zoom that would reach the point. { ground: true } goes to
-// the point anyway and lets the film's ground show beside the picture
-function closeups(p, g, name, shots, m, tBack, home, { ground = false } = {}) {
+// the point anyway and lets the film's ground show beside the picture. The band sits centred, at the top for a low
+// subject, else at y `low` (above the captions); { follow: true } moves it across under the subject and to the top for
+// a high one too (Shooting an Elephant, which sets low: 820)
+function closeups(p, g, name, shots, m, tBack, home, { ground = false, follow = false, low = CAPTION_TOP - 40 } = {}) {
   const [W, H] = artSize(name), k = g._w / W, iw = (W - 112) * k, ih = (H - 112) * k;   // a print's picture sits 56 px in
   // the farthest the view's centre can go from the picture's centre and keep the frame filled (none when it is narrower)
   const clamp = (v, lim) => ground ? v : lim <= 0 ? 0 : Math.max(-lim, Math.min(lim, v));
@@ -195,8 +206,10 @@ function closeups(p, g, name, shots, m, tBack, home, { ground = false } = {}) {
         + `at the picture's edge (zoom ${Z}): ${isFinite(need) ? `a zoom of ${need.toFixed(1)} reaches it, or ` : ''}pass { ground: true } to go there with the ground beside the picture`);
     }
     tw(g, { s: Z, x: 800 - Z * dx, y: 450 - Z * dy, r: 0 }, t0, .35, out);
-    // the band at the top for a low subject, else low but above the captions
-    const l = G(p, { x: 800, y: fy > .7 ? 130 : CAPTION_TOP - 40, o: 0 }), lw = wid(label.toUpperCase(), 72, KEY, '', 600) + 70;
+    // the band at the top for a low subject (or, following, a high one), else low; following, under the subject itself
+    // (the view may stop short of centring a subject near the picture's edge)
+    const lw = wid(label.toUpperCase(), 72, KEY, '', 600) + 70, sx = 800 + Z * (wx - dx);
+    const l = G(p, { x: follow ? Math.max(lw / 2 + 30, Math.min(1570 - lw / 2, sx)) : 800, y: fy > .7 || (follow && fy < .45) ? 130 : low, o: 0 });
     mk('rect', { x: -lw / 2, y: -68, width: lw, height: 92, fill: COL.board }, l);
     T(l, label.toUpperCase(), { y: 0, size: 72, font: KEY, weight: 600, fill: CREAM, anchor: 'middle' });
     show(l, t0, .12);
