@@ -24,8 +24,9 @@ levels a clip; the run prints the loudness before and after, and of the finished
 page plays it (a picture book's comes out near -19), turned down as a whole only if it would clip.
 
 The sound comes from the engine's own lists (sfx(), music(), MUSIC_OFF and MUSIC_UP_IN_PRE as window properties). A
-page that declares its own SFX, BGM, sfx(), music() or MUSIC_OFF (an older book's sound player) hides them from the
-engine: the run names each such global and says that sound is not in the video.
+page that declares its own SFX, BGM of the engine's kind (a list; a number such as const BGM = .4 is a gain and hides
+nothing), sfx(), music() or MUSIC_OFF (an older book's sound player) hides them from the engine: the
+run names each such global and says that sound is not in the video.
 Odd sizes (an upright --height 720 is 405 wide) are cut to even ones, as H.264 needs. The video is written to
 OUT/chNN.tmp.mp4 and renamed when done, so a failed run leaves an earlier OUT/chNN.mp4 alone. Captions go out as
 OUT/chNN.srt to upload with the video; --captions also burns them in, as the page draws them with captions on (its own
@@ -138,7 +139,7 @@ SFX_JS = "SND.sfx.map(e => ({...e, src: new URL(`audio/sfx/${e.name}.mp3`, locat
 CLASH_JS = """(() => {
   const own = n => { try { return (0, eval)(n); } catch { return undefined; } }, out = [];
   for (const [n, v] of [['SFX', SND.sfx], ['SFX_BED', SND.bed], ['BGM', SND.bgm]])
-    if (own(n) !== undefined && own(n) !== v) out.push(`${n} (the page's own, not the engine's sfx()/music() list)`);
+    if (typeof own(n) === typeof v && own(n) !== v) out.push(`${n} (the page's own, not the engine's sfx()/music() list)`);
   for (const [n, k] of [['sfx', 'SND.sfx'], ['music', 'SND.bgm']])
     if (typeof own(n) === 'function' && !String(own(n)).includes(k)) out.push(`${n}() (the page's own, replacing the engine's)`);
   for (const n of ['MUSIC_OFF', 'MUSIC_UP_IN_PRE', 'MUSIC_UP', 'MUSIC_LEVELS'])
