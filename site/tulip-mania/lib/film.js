@@ -132,7 +132,7 @@ function closeups(p, g, name, shots, m, tBack, home) {
   shots.forEach(([mark, fx, fy, label, Z = 3], i) => {
     const dx = clamp((fx - .5) * iw, iw / 2 - 800 / Z), dy = clamp((fy - .5) * ih, ih / 2 - 450 / Z), t0 = m(mark) - .15;
     tw(g, { s: Z, x: 800 - Z * dx, y: 450 - Z * dy, r: 0 }, t0, .35, out);
-    const l = G(p, { x: 800, y: fy > .7 ? 130 : 820, o: 0 }), lw = wid(label.toUpperCase(), 72, KEY, '', 600) + 70;   // clear of a low subject
+    const l = G(p, { x: 800, y: fy > .7 ? 130 : SH - 270, o: 0 }), lw = wid(label.toUpperCase(), 72, KEY, '', 600) + 70;   // clear of a low subject, above the captions (the kit's CAPTION_TOP - 40)
     mk('rect', { x: -lw / 2, y: -68, width: lw, height: 92, fill: COL.board }, l);
     T(l, label.toUpperCase(), { y: 0, size: 72, font: KEY, weight: 600, fill: CREAM, anchor: 'middle' });
     show(l, t0, .12);

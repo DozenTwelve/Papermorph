@@ -122,18 +122,18 @@ const BEATS = [
     const gp = M.xy([16, 57], m('baltic') + .8) || [700, 300];
     const g = band(p, 'Grain', gp[0], gp[1] - 30, m('baltic') + .3, { size: 50 }); hide(g, m('east'), .4);
     band(p, 'Spices', 1330, 640, m('east') + 2, { size: 50, sub: 'round the Cape' });
-    band(p, 'Money for rare things', 800, 860, m('rare'), { size: 50 });
+    band(p, 'Money for rare things', 800, 785, m('rare'), { size: 50 });
   }],
 
   // a broken tulip, close up: the flames, its name, the virus
   ['broken', 'Broken tulips', (m, D) => {
     const p = panel(0);
-    const g = pic(p, 'semper', { x: 800, y: 450, h: 840, at: .1, from: [0, 30] });
-    closeups(p, g, 'semper', [['broken', .45, .22, 'Broken', 3], ['semper', .5, .3, 'Semper Augustus', 3], ['virus', .55, .16, 'A virus', 3.6]], m, m('few') - .5, { x: 640, y: 450 });
-    const v = pic(p, 'viceroy', { x: 1180, y: 410, h: 600, r: 3, at: m('few') - .2, from: [400, 0] });
-    tag(p, 'the Viceroy, 1637', 1180, 750, m('few') + .3, { anchor: 'middle', size: 28, fill: CREAM });
-    tag(p, 'Semper Augustus, before 1640', 640, 890, m('few') + .3, { anchor: 'middle', size: 26, fill: CREAM });
-    band(p, 'Few bulbs · no recipe', 1180, 840, m('few') + .4, { size: 46 });
+    const g = pic(p, 'semper', { x: 800, y: 400, h: 740, at: .1, from: [0, 30] });
+    closeups(p, g, 'semper', [['broken', .45, .22, 'Broken', 3], ['semper', .5, .3, 'Semper Augustus', 3], ['virus', .55, .16, 'A virus', 3.6]], m, m('few') - .5, { x: 640, y: 400 });
+    const v = pic(p, 'viceroy', { x: 1180, y: 380, h: 600, r: 3, at: m('few') - .2, from: [400, 0] });
+    tag(p, 'the Viceroy, 1637', 1180, 720, m('few') + .3, { anchor: 'middle', size: 28, fill: CREAM });
+    tag(p, 'Semper Augustus, before 1640', 640, 800, m('few') + .3, { anchor: 'middle', size: 26, fill: CREAM });
+    band(p, 'Few bulbs · no recipe', 1180, 800, m('few') + .4, { size: 46 });
   }],
 
   // the wind trade: promises on paper, in taverns, in five towns; then the paper trade itself moving between them
@@ -177,7 +177,7 @@ const BEATS = [
     const ds = townDots(p, M, TOWNS, TOWNS.map(() => -1), D);
     pulse(ds[0], m('haarlem'), .6);
     pic(p, 'waermondt', { x: 1260, y: 430, h: 700, r: 2, at: m('haarlem') + .2, from: [300, 0] });
-    mtag(p, 'Waermondt and Gaergoedt: the Haarlem dialogues of 1637, in a reprint', 1220, 830, m('haarlem') + .8, undefined, { size: 24 });
+    mtag(p, 'Waermondt and Gaergoedt: the Haarlem dialogues of 1637, in a reprint', 1220, 800, m('haarlem') + .8, undefined, { size: 24 });
     // "lowered his price again and again": the pamphlet gives no figures, so none are shown
     ['Lower', 'Lower', 'Lower'].forEach((s, i) => { const b = band(p, s + ' …', 470, 160 + i * 70, 2.6 + i * .8, { size: 54 - i * 8 }); hide(b, m('nobody') - .1, .2); });
     band(p, 'No bid', 470, 200, m('nobody') + .1, { size: 84, fill: HOT });
@@ -211,11 +211,11 @@ const BEATS = [
   // the legend grows: the wagon of fools, the monkeys, Mackay and his onion
   ['legend', 'The legend', (m, D) => {
     const p = panel(0);
-    const w = pic(p, 'mallewagen', { x: 800, y: 440, h: 720, at: .1, from: [0, 30] });
-    hide(tag(p, 'Flora\'s Wagon of Fools, Hendrik Pot, c. 1637', 800, 860, 1, { anchor: 'middle', size: 28, fill: CREAM }), m('monkeys') - .3, .3);
-    const b = pic(p, 'brueghel', { x: 800, y: 440, h: 720, o: 0 });
+    const w = pic(p, 'mallewagen', { x: 800, y: 410, h: 720, at: .1, from: [0, 30] });
+    hide(tag(p, 'Flora\'s Wagon of Fools, Hendrik Pot, c. 1637', 800, 800, 1, { anchor: 'middle', size: 28, fill: CREAM }), m('monkeys') - .3, .3);
+    const b = pic(p, 'brueghel', { x: 800, y: 410, h: 720, o: 0 });
     dissolve(w, b, m('monkeys') - .2, .8);
-    const bt = tag(p, 'Satire on tulip mania, Jan Brueghel the Younger, c. 1640', 800, 860, m('monkeys') + .4, { anchor: 'middle', size: 28, fill: CREAM });
+    const bt = tag(p, 'Satire on tulip mania, Jan Brueghel the Younger, c. 1640', 800, 800, m('monkeys') + .4, { anchor: 'middle', size: 28, fill: CREAM });
     hide(bt, m('mackay') - .5, .3);
     leave(b, m('mackay') - .5, 500, 0, .8);
     pic(p, 'mackay', { x: 420, y: 440, h: 700, r: -2, at: m('mackay') - .3, from: [-400, 0] });
