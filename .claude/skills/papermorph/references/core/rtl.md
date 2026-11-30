@@ -36,4 +36,10 @@ Arabic letters join and have no italic, so the engine and the kits set Arabic te
 
 A typed answer may use Arabic-Indic digits: `rat()` reads ٣ as 3 and ٠٫٧٥ as 0.75. The Arabic comma `،`, that keyboard's comma key, groups thousands between groups of three digits (`١،٠٠٠`, `$١،٠٠٠` or `١،٠٠٠٫٥`) and is the decimal sign anywhere else (`١،٥`).
 
-Captions measure an Arabic line by its letters: vowel marks (harakat, shadda) and direction marks do not count toward a caption's length, so a vowelled children's line is cut where the same line without its marks would be ([core/engine.md](engine.md#player), Captions).
+Captions measure an Arabic line by its letters: vowel marks (harakat, shadda) and direction marks do not count toward a caption's length, so a vowelled children's line is cut where the same line without its marks would be ([core/sound.md](sound.md#captions-and-other-languages)).
+
+## Voices
+
+Edge's Saudi voices `ar-SA-HamedNeural` and `ar-SA-ZariyahNeural` speak Arabic (`edge-tts --list-voices` lists other countries'). Their word timings match the text as written, diacritics (إِنَّ), Arabic-Indic digits (٥) and inline maths (x + 3 = 7) included, so `[[marks]]` work as in English, and `؟` ends a caption as `?` does (`؛` ends a clause in `eleven.py`'s cues, as `:` does). `tts.py`'s check for a clip that stops before its text ends compares Arabic words too, without their vowel marks.
+
+Write a number in the spoken text without the Arabic separators, `١٠٠٠` and `١.٥`: Edge's Arabic voices say nothing for `١٬٠٠٠` (and `ar-EG-SalmaNeural` nothing for `١٫٥`) and read `١،٠٠٠` as two numbers, so `tts.py` names each such number in an Arabic voice's beat with how to write it (the warning says "if it is one number": a list, `١٢،٣`, is read as the list it is, so leave it); `{{١٬٠٠٠|١٠٠٠}}` keeps the separator in the captions ([core/sound.md](sound.md#the-narration-file)).

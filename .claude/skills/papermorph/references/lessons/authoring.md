@@ -30,6 +30,7 @@ The file format, `[[marks]]`, writing for the ear and the voice scripts are in [
 - Explain why, not only how.
 - Question beats get one short line ("Quick check. Find the mean."); the card holds the question ([questions.md](questions.md)).
 
+- A lesson has no music to sit over: Edge gives its clips at about −21 LUFS, within a dB of each other, and the reference lesson books play them as they come. Run `level.py --lufs -21` only on a clip that stands out (a take from another engine, a quiet re-voice) ([core/sound.md](../core/sound.md#levels)).
 ## Content rules
 
 - Follow the agreed chapter scope and order. Verify the facts, calculations and answers the finished lesson uses; correct or replace source errors and note them in `books/<book>/chapters/chNN.md` for the user.
