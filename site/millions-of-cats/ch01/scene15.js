@@ -65,9 +65,9 @@ function scene15(p, D) {
   const bowl = cutPuppet(B.stage, 'bowl31'), bAt = s15pos('bowl31');
 
   // two turns in the hole: the old page goes, the new one comes
-  const turnOut = pageTurn(p, 0, .6, 'out');
-  const ta = pageTurn(p, s15TURN - .5, .5, 'in'), ga = p.lastChild, tb = pageTurn(p, s15TURN, .5, 'out'), gb = p.lastChild;
-  const turn = pageTurn(p, D - .1, .6, 'in');
+  const turnOut = pageTurn(p, 0, .45, 'out');
+  const ta = pageTurn(p, s15TURN - .5, .45, 'in'), ga = p.lastChild, tb = pageTurn(p, s15TURN, .45, 'out'), gb = p.lastChild;
+  const turn = pageTurn(p, D - .1, .45, 'in');
 
   stopClock(D, (q, f) => {
     const onA = q < s15TURN; vis(A.root, onA); vis(B.root, !onA);

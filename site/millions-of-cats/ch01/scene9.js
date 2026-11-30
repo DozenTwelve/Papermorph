@@ -29,7 +29,7 @@ sfx('scene9', s9_T(20.01), 'chime', .5); sfx('scene9', s9_T(20.1), 'mews', .6);
 
 function scene9(p, D) {
   const pk = (q, t, w = .2) => Math.max(0, 1 - Math.abs(q - t) / w);   // a small peak in time: a stressed word
-  const turnOut = pageTurn(p, 0, .6, 'out');
+  const turnOut = pageTurn(p, 0, .45, 'out');
 
   // ---- p22: the door ----
   const A = paperCam(p, 'p22', { x: 760, y: 470, z: 1.36 });
@@ -64,7 +64,7 @@ function scene9(p, D) {
   const L = lettering(B.stage, s9_RF.map(w => w[0]), { x: 778, y: 763, s: .98 });
   const times = {}; for (const [n, t] of s9_RF) times[n] = s9_T(t);
 
-  const turn = pageTurn(p, D - .1, .6, 'in');
+  const turn = pageTurn(p, D - .1, .45, 'in');
   stopClock(D, (q, f) => {
     vis(A.root, q < s9_S7); vis(B.root, q >= s9_S7);
     if (q < s9_S7) {

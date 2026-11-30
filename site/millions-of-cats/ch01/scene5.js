@@ -28,7 +28,7 @@ function scene5(p, D) {
   cam.world.insertBefore(mk('rect', { x: -3000, y: -2000, width: 8000, height: 5000, fill: '#eee8d6' }), cam.world.firstChild);
   // Gág's three clouds drift a few px (layers lifted off p14: the hole they leave is paper, so they stay within about 8 px)
   [1, 2, 3].forEach(k => cam.move('cloud' + k, q => `translate(${(8 * Math.sin(q * .5 + k * 2)).toFixed(1)} ${(2.5 * Math.sin(q * .37 + k)).toFixed(1)})`));
-  const out = pageTurn(p, 0, .6, 'out'), turn = pageTurn(p, D - .1, .6, 'in');
+  const out = pageTurn(p, 0, .45, 'out'), turn = pageTurn(p, D - .1, .45, 'in');
   const man = cutPuppet(cam.stage, 'man14'), at = pagePos('p14', 'man14');
   // the cats: those of each look, then the great crowd at "chosen them all"
   const cats = S5_CATS.map(([k, n, x, y, s, fl, d], i) => ({ i, t: T(S5_LOOK[k] + d), x: Math.min(1250, Math.max(330, x)), y: Math.min(792, y), s, flip: !!fl, p: cutPuppet(cam.stage, n), ph: rnd(i * 5 + 2) * 7 }));

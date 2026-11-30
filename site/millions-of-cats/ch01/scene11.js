@@ -26,7 +26,7 @@ const s11_FLY = [
 s11_FLY.forEach(([, t, , , , ]) => sfx('scene11', s11_T(t) + .05, 'whoosh', .22));
 
 function scene11(p, D) {
-  const turnOut = pageTurn(p, 0, .6, 'out');
+  const turnOut = pageTurn(p, 0, .45, 'out');
   const cam = paperCam(p, 'p25', { x: 800, y: 470, z: 1.3 }, { after: 'fight' });
   cam.to({ x: 800, y: 500, z: 1.55 }, .6, s11_BIT - .6)
     .cut({ x: 600, y: 560, z: 2.7 }, s11_BIT).to({ x: 640, y: 540, z: 3 }, s11_BIT, s11_SCR - s11_BIT)
@@ -63,7 +63,7 @@ function scene11(p, D) {
     const e = ease(Math.min(1, Math.max(0, u)));
     return { x: at.x + (s11_DOOR[0] - at.x - lag) * e, y: at.y + (s11_DOOR[1] - at.y) * e };
   };
-  const turn = pageTurn(p, D - .1, .6, 'in');
+  const turn = pageTurn(p, D - .1, .45, 'in');
   stopClock(D, (q, f) => {
     cam.apply(q, f);
     // the tangle: a jolt on twos (shift, tilt, a boil of scale about its centre)

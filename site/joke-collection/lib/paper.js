@@ -299,6 +299,22 @@ function trunkWipe(p, t0, dur, mode = 'in') {
   const k = SH / 900, [a, b] = mode === 'in' ? [SW + 50, -200] : [-200, -(2100 * k + 50)];   // drawn for 900 tall: scaled to the frame
   return q => { const u = Math.min(1, Math.max(0, (q - t0) / dur)); vis(g, mode === 'in' ? u > 0 : u < 1); tf(g, `translate(${(a + (b - a) * ease(u)).toFixed(0)},0) scale(${k})`); };
 }
+// A page turn between places: the next page comes over this one like a turned leaf, a sheet of `paper` with a soft
+// shadow at its edge sweeping right to left. 'in' ends with the frame covered (the scene ends on it), 'out' starts
+// covered and uncovers the next scene (put an 'out' at 0 in the scene after an 'in'). A leaf turns quickly: turns of up
+// to 1.5 s showed Millions of Cats' first viewers a blank sheet, and .45 s read as a page. Put it last in the scene's
+// panel, so it draws on top. The colours are Millions of Cats' cream pages; give a book's own paper.
+let pageTurns = 0;
+function pageTurn(p, t0, dur = .45, mode = 'in', { paper = '#efe8d6', edge = '#e6dcc4', shade = '#2a1608' } = {}) {
+  if (mode !== 'in' && mode !== 'out') console.error(`pageTurn: mode '${mode}' is not 'in' or 'out'; turning 'in'`);
+  const g = mk('g', {}, p), n = ++pageTurns, H = SH + 120;
+  g.innerHTML = `<defs><linearGradient id="turnEdge${n}" x1="0" x2="1"><stop offset="0" stop-color="${shade}" stop-opacity="0"/><stop offset="1" stop-color="${shade}" stop-opacity=".28"/></linearGradient>
+    <linearGradient id="turnFace${n}" x1="0" x2="1"><stop offset="0" stop-color="${edge}"/><stop offset=".12" stop-color="${paper}"/><stop offset="1" stop-color="${paper}"/></linearGradient></defs>
+    <rect x="-90" y="-60" width="90" height="${H}" fill="url(#turnEdge${n})"/><rect x="0" y="-60" width="${SW + 400}" height="${H}" fill="url(#turnFace${n})"/>`;
+  const [a, b] = mode === 'out' ? [-60, -(SW + 600)] : [SW + 100, -60];
+  return q => { const u = Math.min(1, Math.max(0, (q - t0) / dur)); vis(g, mode === 'out' ? u < 1 : u > 0);
+    tf(g, `translate(${(a + (b - a) * (1 - (1 - u) ** 2)).toFixed(0)},0)`); };
+}
 // A thought: a little cloud of paper with an ink rim rising from (x, y) (a head) in three dots to a bubble at (bx, by),
 // holding whatever the scene puts in its `inside` group (drawn about the bubble's centre, not clipped: the cloud's
 // middle is an ellipse r·.8 by r·.58; several things to swap, a word turning into a picture, are children the scene

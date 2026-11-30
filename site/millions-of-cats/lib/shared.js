@@ -1,6 +1,6 @@
-/* shared.js — what every scene of Millions of Cats uses: timing helpers, the page turn between Gág's pages, a cat
-   crowd (its thought cloud is the kit's thinkCloud, in paper.js). The sets are her pages (img/sets/, from lift.py);
-   the actors her drawings (lib/cut.js). */
+/* shared.js — what every scene of Millions of Cats uses: timing helpers and a cat crowd (the page turn between
+   Gág's pages and the thought cloud are the kit's pageTurn and thinkCloud, in paper.js). The sets are her pages
+   (img/sets/, from lift.py); the actors her drawings (lib/cut.js). */
 'use strict';
 // A joined scene's timings (join.py), or an error naming the scenes timings.js has: a misspelt scene or clip would
 // otherwise give NaN, and a mouth that never opens or an action that never happens shows no error at all
@@ -25,21 +25,6 @@ const tween = (q, t0, d, a, b) => a + (b - a) * span(q, t0, t0 + d);
 const lips = (q, scene, pre, ...clips) => { for (const c of clips) { const m = mouthAt(c, q - clipAt(scene, pre, c)); if (m !== 'X') return m; } return 'X'; };
 // Seeded random in [0, 1) from an integer: the same crowd every time.
 const rnd = k => (jit(k, 7) + 1) / 2;
-
-/* ---------- the page turn ----------
-   Between places, Gág's next page comes over this one like a turned leaf: a cream sheet with a soft shadow at its
-   edge sweeps from right to left. 'in' ends with the frame covered (the scene ends on it), 'out' starts covered and
-   uncovers the new page (the next scene begins with it). Put it last in the scene's panel, so it is drawn on top. */
-function pageTurn(p, t0, dur = .45, mode = 'in') {
-  dur = Math.min(dur, .45);   // round 1: the turns showed up to 1.5 s of blank sheet; a leaf turns quickly
-  const g = mk('g', {}, p);
-  g.innerHTML = `<defs><linearGradient id="turnEdge${mode}" x1="0" x2="1"><stop offset="0" stop-color="#2a1608" stop-opacity="0"/><stop offset="1" stop-color="#2a1608" stop-opacity=".28"/></linearGradient>
-    <linearGradient id="turnFace${mode}" x1="0" x2="1"><stop offset="0" stop-color="#e6dcc4"/><stop offset=".12" stop-color="#efe8d6"/><stop offset="1" stop-color="#efe8d6"/></linearGradient></defs>
-    <rect x="-90" y="-60" width="90" height="1020" fill="url(#turnEdge${mode})"/><rect x="0" y="-60" width="2000" height="1020" fill="url(#turnFace${mode})"/>`;
-  const [a, b] = mode === 'in' ? [1700, -60] : [-60, -2200];
-  return q => { const u = Math.min(1, Math.max(0, (q - t0) / dur)); vis(g, mode === 'in' ? u > 0 : u < 1);
-    tf(g, `translate(${(a + (b - a) * (1 - (1 - u) ** 2)).toFixed(0)},0)`); };
-}
 
 /* ---------- a crowd of cats ----------
    catCrowd(parent, { names, n, box: [x0, y0, x1, y1], seed, s: [near, far], flip }) scatters n lifted cats in the

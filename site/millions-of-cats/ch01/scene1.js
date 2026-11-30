@@ -22,7 +22,7 @@ function scene1(p, D) {
   // the flower bed sways from its foot (skew about the bed's bottom edge), each patch at its own pace
   [['bedL', 1460, 0], ['bedF', 1450, 1.9], ['bedR', 1340, 3.4]].forEach(([n, py, ph]) => cam.move(n, q =>
     `translate(0 ${wy(py).toFixed(1)}) skewX(${(5 * Math.sin(q * 1.8 + ph) + 1.6 * Math.sin(q * 3.3 + ph * 2)).toFixed(2)}) translate(0 ${(-wy(py)).toFixed(1)})`));
-  const turnOut = pageTurn(p, 0, .5, 'out'), turnIn = pageTurn(p, D - .1, .6, 'in');
+  const turnOut = pageTurn(p, 0, .45, 'out'), turnIn = pageTurn(p, D - .1, .45, 'in');
 
   // Times on the beat clock.
   const WALK = T(28.3), W1 = T(13.96), M1 = T(19.69), WB = T(22.87), MB = T(26.06);   // he sets off right after "my dear" (cut 3: no narrator tags after her line or his)
