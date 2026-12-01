@@ -115,4 +115,8 @@ function mount(p) {
   return g;
 }
 
-window.Globe = { canvas, draw, mount, dot, arc, vec, clearMarks: () => { dots.clear(); arcs.clear(); } };
+window.Globe = { canvas, draw, mount, dot, arc, vec, clearMarks };
+// a rebuilt beat draws its marks again: free the old ones' GPU buffers (sprites share one geometry and dots one texture: kept)
+function clearMarks() {
+  for (const grp of [dots, arcs]) { for (const o of grp.children) { if (!o.isSprite) o.geometry.dispose(); o.material.dispose(); } grp.clear(); }
+}

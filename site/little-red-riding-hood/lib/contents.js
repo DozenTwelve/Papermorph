@@ -235,9 +235,9 @@ const Contents = (() => {
   // units: [[unit title, [[chapter title, minutes], ...], { unit, chapter, sample, href }?], ...]. Chapters are numbered in
   // order from start (a book whose scope starts mid-way keeps the original numbers in its folders, and may show them
   // from start.label). hues: one colour per unit, cycling.
-  function book({ units, start = { unit: 1, chapter: 1 }, hues = HUES, progressKey, ink } = {}) {
+  function book({ units, start = {}, hues = HUES, progressKey, ink } = {}) {
     translatePage();
-    contents(units, start, hues, progress(progressKey ?? 'animebook:progress:' + new URL('.', location.href).pathname));
+    contents(units, { ...start, unit: start.unit ?? 1, chapter: start.chapter ?? 1 }, hues, progress(progressKey ?? 'animebook:progress:' + new URL('.', location.href).pathname));
     references();
     guides(ink || getComputedStyle(document.documentElement).getPropertyValue('--chalk').trim() || '#ece8dc');
     views();

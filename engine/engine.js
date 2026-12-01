@@ -1303,16 +1303,25 @@ function findWords(things, asks, done, { end = 'q-done', there = 'q-there', hint
   const stagePoint = e => { const s = stage.getBoundingClientRect(); return [(e.clientX - s.left) * SW / s.width, (e.clientY - s.top) * SH / s.height]; };
   const want = () => list.find(t => t.word === qs[k]?.word);
   // one sound at a time, ducking the music like the narration (SND.word); the character's own lines move its mouth and
-  // are captioned; resolves when the sound ends
+  // are captioned; resolves when the sound ends, fails to load or play, or runs past its length (a stalled clip: tick
+  // checks sayBy, which waits while the film is paused), so every await here ends
+  let saying = null, sayBy = 0;
   const say = (c, talk = false) => new Promise(ok => {
     if (!alive) return ok();
     const a = playing = SAY;
     a.pause(); a.src = c.src; a.muted = false; a.volume = elementVolume();
     FIND.saying = talk ? c.clipName : null; FIND.t0 = now() / 1000;
     askClip = talk ? c.clipName : null;
-    a.onended = () => { if (SND.word === a) SND.word = null; if (FIND.saying === c.clipName) FIND.saying = null; if (talk) askClip = null; ok(); };
+    // a line cut off by a newer one only resolves: the shared state is the newer line's
+    const end = () => {
+      if (saying === end) { saying = null; SND.word = null; if (FIND.saying === c.clipName) FIND.saying = null; if (talk) askClip = null; }
+      ok();
+    };
+    saying = end; sayBy = now() + 10000;   // until its length is known
+    a.onended = a.onerror = end;
+    a.onloadedmetadata = () => { if (saying === end && isFinite(a.duration)) sayBy = now() + (a.duration - a.currentTime) * 1000 + 2000; };
     SND.word = a;
-    if (P.playing) a.play().catch(ok); else held = a;   // paused: the line waits for play
+    if (P.playing) a.play().catch(end); else held = a;   // paused: the line waits for play
   });
   let wordTimer = 0;
   const hideWord = (after = 1500) => { clearTimeout(wordTimer); const w = word; wordTimer = setTimeout(() => w?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 }).finished.then(() => w.remove()), after); };
@@ -1355,13 +1364,15 @@ function findWords(things, asks, done, { end = 'q-done', there = 'q-there', hint
       return;
     }
     await say(qs[k].a, true);
-    lastAct = askedAt = now();
+    if (alive) lastAct = askedAt = now();
   };
   const found = async (t, given) => {
     on = false; starsOff(); turn++;
     if (t) { hop(t); showWord(t); }
     if (given) await say(help, true);
-    if (t) { await say(t.a); hideWord(600); FIND.found = t.g; FIND.foundAt = now() / 1000; }
+    if (t) await say(t.a);
+    if (!alive) return;   // a seek or replay ended the line: the old stop shows and plays nothing more
+    if (t) { hideWord(600); FIND.found = t.g; FIND.foundAt = now() / 1000; }
     chime.currentTime = 0; chime.volume = elementVolume(.5); chime.play().catch(() => {});
     await new Promise(r => setTimeout(r, 700));
     if (!alive) return;
@@ -1372,7 +1383,7 @@ function findWords(things, asks, done, { end = 'q-done', there = 'q-there', hint
     const w = want();
     if (misses >= 2 && w) wiggle(w);
     if (misses >= 3 && w) starsOn(w);
-    if (t) { await say(t.a, !!t.talk); if (my !== turn) return; hideWord(); }
+    if (t) { await say(t.a, !!t.talk); if (my !== turn || !alive) return; hideWord(); }
     await new Promise(r => setTimeout(r, 250));
     if (my === turn && alive && on) say(qs[k].again, true);
   };
@@ -1426,7 +1437,7 @@ function findWords(things, asks, done, { end = 'q-done', there = 'q-there', hint
   };
   const cleanup = () => {
     alive = false; on = false; L.remove(); word?.remove(); starsOff(); clearTimeout(wordTimer); wiggling?.cancel();
-    SAY.onended = null; SAY.pause(); chime.pause();
+    SAY.onended = SAY.onerror = SAY.onloadedmetadata = null; SAY.pause(); chime.pause(); saying?.();
     SND.word = null; askClip = null;
     Object.assign(FIND, { saying: null, target: null, found: null, foundAt: -1e9 });
   };
@@ -1438,11 +1449,12 @@ function findWords(things, asks, done, { end = 'q-done', there = 'q-there', hint
     if (P.waiting && !enabled) { enabled = true; enable(); }
     const t = now(), dt = t - lastTick; lastTick = t;
     if (!P.playing) {   // paused (the help is open): the hint and give-up times and the line being said wait too
-      lastAct += dt; askedAt += dt; FIND.t0 += dt / 1000; FIND.foundAt += dt / 1000;
+      lastAct += dt; askedAt += dt; sayBy += dt; FIND.t0 += dt / 1000; FIND.foundAt += dt / 1000;
       if (playing && !playing.paused) { playing.pause(); held = playing; }
       requestAnimationFrame(tick); return;
     }
     if (held) { const a = held; held = null; a.play().catch(() => a.onended?.()); }
+    if (saying && now() > sayBy) saying();
     if (list[0]?.hit) place();
     if (stars) {
       const b = box(stars.t), cx = b.x + b.w / 2, cy = b.y + b.h / 2, R = Math.max(b.w, b.h) * .38 + 24, a0 = now() / 900;
@@ -1565,7 +1577,8 @@ const blanks = rowsIn => (body, api) => {
       if (p && p.box !== undefined) {
         flush();
         const b = h('input', 'box');
-        Object.assign(b, { type: 'text', inputMode: 'decimal', autocomplete: 'off', spellcheck: false });
+        // text for every box: a decimal keypad has no − / or space, and a keypad per box would hint at the answer
+        Object.assign(b, { type: 'text', inputMode: 'text', autocomplete: 'off', spellcheck: false });
         b.setAttribute('aria-label', translate('answerBox'));
         b.dataset.ans = p.box;
         if (p.lowest) b.dataset.lowest = '1';
@@ -1647,7 +1660,7 @@ const blanks = rowsIn => (body, api) => {
    When a clip loading or buffering holds the film's clock, the music runs on and then eases back (5 % slower or faster),
    or jumps back once if it is more than a second out. */
 const SND = { sfx: [], bed: {}, bgm: [], len: [], on: [], wait: [], buf: {}, ctx: null, out: null, last: { i: -1, t: 0 }, duck: .3 };
-const everyBeat = () => { try { return BEATS.map(b => b.id); } catch { return undefined; } };   // undefined until BEATS is defined
+const everyBeat = () => { try { return BEATS.map(b => b.id ?? b[0]); } catch { return undefined; } };   // undefined until BEATS is defined
 // window properties, not declarations: a book with its own older sfx() or BGM declares them over these
 Object.assign(window, { SFX: SND.sfx, SFX_BED: SND.bed, BGM: SND.bgm,
   sfx(beat, at, name, vol = 1, bed = SND.bed[name] || 0) {
@@ -2041,8 +2054,7 @@ function filmDone() {
 }
 let last = performance.now();
 function frame(now) {
-  frameStep(now, .1);
-  requestAnimationFrame(frame);
+  try { frameStep(now, .1); } finally { requestAnimationFrame(frame); }   // one error reaches the console, not the loop
 }
 function frameStep(now, most) {
   const raw = Math.max(0, now - last) / 1000, dt = Math.min(most, raw);

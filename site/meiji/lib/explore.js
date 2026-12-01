@@ -78,13 +78,17 @@
   const P = {};   // the route stops and places with cards, projected; a fifth entry true: off the map, kept in the frame (placeOff)
   for (const [key, [name, lon, lat, side, off]] of Object.entries(PLACES)) P[key] = { key, name, side: side || 'r', off: !!off, p: xy(lon, lat), p0: xy(lon, lat) };   // p0: where it truly lies; p may be moved to keep it on screen
   for (const k of Object.keys(CARDS)) if (!P[k]) console.error(`story.js: PLACE_CARDS.${k}: no place '${k}' in PLACES`);
+  for (const [k, [, to]] of Object.entries(RENAME)) for (const key of [k, to]) if (!P[key]) console.error(`story.js: RENAMED.${k}: no place '${key}' in PLACES`);
 
   /* ---------- checks: say what the story asks for that the map cannot do ---------- */
   const where = { [FIRST - 1]: { ...START } };   // where[y][w]: the resting place at the end of year y
+  const gone = { [FIRST - 1]: {} };   // gone[y][w]: off the map in year y; a card's gone: true holds for every year after it
+  const isGone = (y, w) => !!gone[y]?.[w];
   for (let y = FIRST; y <= LAST; y++) {
-    where[y] = {};
+    where[y] = {}; gone[y] = {};
     for (const w of WHO) {
       const c = YEARS[y]?.[w];
+      gone[y][w] = !!c?.gone || gone[y - 1][w];
       if (!c) { console.error(`story.js: ${y} has no card for ${w}`); where[y][w] = where[y - 1][w]; continue; }
       for (const k of [...c.route, c.at]) if (!P[k]) console.error(`story.js: ${y} ${w}: no place '${k}' in PLACES`);
       if (c.route.length && c.route.at(-1) !== c.at) console.error(`story.js: ${y} ${w}: route ends at ${c.route.at(-1)}, card says ${c.at}`);
@@ -409,7 +413,7 @@
   // the points walked in year y, from where w stood at the end of y - 1
   // (a figure that is gone walks nowhere; stops at the same point, such as Edo and Tokyo, count once)
   function routeOf(y, w) {
-    if (YEARS[y][w].gone) return [P[where[y - 1][w]].p];
+    if (isGone(y, w)) return [P[where[y - 1][w]].p];
     const keys = [where[y - 1][w], ...YEARS[y][w].route].filter((k, i, a) => i === 0 || k !== a[i - 1]);
     return keys.map(k => P[k].p).filter((p, i, a) => i === 0 || len(p, a[i - 1]) > .5);
   }
@@ -432,7 +436,7 @@
   function fanOffsets(y) {
     const k = home[2] / W(), r = FHN * k * 1.5, gap = FHN * k * .7, groups = [], out = {}, [fl, ft, fr, fb] = freeRect(null);
     for (const w of WHO) out[w] = [0, 0];
-    for (const w of WHO.filter(w => !YEARS[y]?.[w]?.gone)) {   // a figure that is gone takes no room
+    for (const w of WHO.filter(w => !isGone(y, w))) {   // a figure that is gone takes no room
       const p = P[where[y][w]].p, g = groups.find(g => g.some(v => len(P[where[y][v]].p, p) < FHN * k * 2));
       if (g) g.push(w); else groups.push([w]);
     }
@@ -460,9 +464,9 @@
     standing = y;
     const off = fanOffsets(y);
     for (const w of WHO) {
-      const f = F[w], gone = !!YEARS[y]?.[w]?.gone;
-      f.pos = P[where[y][w]].p.slice(); f.off = off[w]; f.gone = gone;
-      f.g.classList.toggle('gone', gone); f.lead.classList.toggle('gone', gone);
+      const f = F[w], out = isGone(y, w);
+      f.pos = P[where[y][w]].p.slice(); f.off = off[w]; f.gone = out;
+      f.g.classList.toggle('gone', out); f.lead.classList.toggle('gone', out);
       place(w);
     }
   }
@@ -636,10 +640,10 @@
     // RENAMED: { edo: [1869, 'tokyo'] }: the same spot, named by the other place from that year
     const on = new Set(), nm = k => (RENAME[k] && y >= RENAME[k][0] ? RENAME[k][1] : k);
     WHO.forEach((w, i) => {
-      const gone = !!YEARS[y][w].gone;
+      const out = isGone(y, w);
       const chip = $('#people').children[i];   // the legend chip stays and opens the card, drawn hollow: the figure is not on the map
-      chip?.classList.toggle('gone', gone); if (chip) chip.title = gone ? SAY.gone(PEOPLE[w].short) : '';
-      if (gone) return;
+      chip?.classList.toggle('gone', out); if (chip) chip.title = out ? SAY.gone(PEOPLE[w].short) : '';
+      if (out) return;
       on.add(nm(where[y - 1][w])); for (const k of YEARS[y][w].route) on.add(nm(k)); on.add(nm(where[y][w]));
     });
     for (const p of spots) { const shown = spotOn(p.c, y); p.g.classList.toggle('off', !shown); if (shown) on.add(nm(p.key)); }
@@ -733,7 +737,7 @@
       if (film?.skip) return r();
       let t = 0;
       const done = () => { clearTimeout(t); timers.delete(t); waits.delete(done); voice.onended = voice.onerror = null; r(); };
-      const late = () => { console.warn(`film: clip ${id} did not play`); t = setTimeout(done, readMs(text) / SPEED); timers.add(t); };
+      const late = () => { if (t) return; console.warn(`film: clip ${id} did not play`); t = setTimeout(done, readMs(text) / SPEED); timers.add(t); };   // once: onerror and the refused play() both call it
       waits.add(done);
       voice.onended = done; voice.onerror = late;
       voice.src = CLIP(id);
@@ -796,6 +800,7 @@
       p.g.classList.add('gone');
       if (fade && !reduced) later(() => p.g.remove(), 700); else p.g.remove();
     }
+    if (!fade || reduced) pinsG.replaceChildren();   // pins still fading from an earlier clear: a stop cancelled their timers
     for (const L of [...labels].filter(L => L.cls === 'region')) dropLabel(L);
     for (const g of glowG.children) g.classList.remove('on');
   }
@@ -809,9 +814,10 @@
     evCard.querySelector('.text').textContent = e.text;
   }
   // on a phone: fill the card unseen and measure it, so the camera can leave the place clear above the sheet
-  async function sheetFor(y, i, e, side) {
+  async function sheetFor(y, i, e, side, live) {
     showEvent(y, i, e, side);
     if (e.pic) await evCard.querySelector('img').decode().catch(() => {});   // the picture's own height counts
+    if (!live()) return 0;   // stopped meanwhile: the card may be a newer film's
     evCard.style.animation = 'none'; evCard.style.visibility = 'hidden'; evCard.hidden = false;
     const r = evCard.getBoundingClientRect();
     evCard.hidden = true; evCard.style.animation = evCard.style.visibility = '';
@@ -826,12 +832,13 @@
     const yr = $('#year'); yr.classList.remove('pop'); void yr.offsetWidth; yr.classList.add('pop');
     layout();
     await hold(700);   // the people fade out
+    if (!live()) return;
     const evs = EVENTS[y];
     for (let i = 0; i < evs.length && live() && !run.skip; i++) {
       const e = evs[i], spot = xy(e.at[1], e.at[2]);
       // the card goes on the side of the screen away from the place; on a phone it goes underneath
       let side = narrow() ? 'bottom' : (spot[0] - home[0]) / home[2] > .5 ? 'left' : 'right';
-      if (side === 'bottom') sheetH = await sheetFor(y, i, e, side);
+      if (side === 'bottom') { const sh = await sheetFor(y, i, e, side, live); if (!live() || run.skip) break; sheetH = sh; }
       await cam(viewFor([spot], side, e.state ? 1500 : 430), 1300);   // a map change is shown wide, so it can be seen
       if (!live() || run.skip) break;
       if (e.state) setState(e.state, true);
@@ -841,7 +848,9 @@
       showEvent(y, i, e, side); evCard.hidden = false; evCard.scrollTop = 0;
       layout();
       await hold(300);
+      if (!live()) return;   // stopped: a newer film owns the voice and the card
       await narrate(`${y}-e${i + 1}`, e.text);
+      if (!live()) return;
       await hold(700);
       if (!live()) return;
       evCard.hidden = true;

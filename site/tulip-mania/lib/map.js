@@ -200,7 +200,7 @@ const { paperMap, mapBand, globeShot, loadGlobe, mapXY, mapKeys, mapRings, mapCi
     function placeLabels(s, a, t) {
       const boxes = [];
       labels.forEach((l, i) => {
-        const P = s.roll ? mapXY(l.ll, s) : mapXY(l.ll, { ...s, roll: 0 });   // the canvas is turned by the roll, the SVG labels are not
+        const P = mapXY(l.ll, s);   // the canvas is turned by the roll; mapXY turns the label's point with it, the text stays upright
         if (!a[i] || !P || P[0] < safe[0] || P[0] > safe[2] || P[1] < safe[1] || P[1] > safe[3]) return put(l.e, OFF);
         const y = Math.max(safe[1] + labelSize * .8, Math.min(safe[3], P[1] + labelSize * .3));
         const at = side => { let x = side === 'l' ? P[0] - 14 - l.w : P[0] + 14;

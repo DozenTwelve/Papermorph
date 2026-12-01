@@ -1,10 +1,16 @@
 // Papermorph maths helpers: number lines, tiles, fractions, planes, dice, the number map, sorter.
 // A maths chapter loads this right after engine.js; it uses the engine's globals as it loads.
 'use strict';
+// lo, lo + step, ... up to hi, counted by index so a step like 0.1 neither drifts (0.30000000000000004) nor drops hi;
+// rounded to 12 significant digits (a tiny step keeps its ticks apart), and a tick a hair off zero is zero
+const ticks = (lo, hi, step) => Array.from({ length: Math.floor((hi - lo) / step + 1e-9) + 1 }, (_, i) => {
+  const v = lo + i * step;
+  return Math.abs(v) < Math.abs(step) * 1e-9 ? 0 : +v.toPrecision(12);
+});
 // Vertical number line at x; Yf maps a value to its y. Labels sit on the left.
 function vAxis(p, { x, Yf, lo, hi, step = 1, t0 = .1, unit = '' }) {
   draw(path(p, `M${x} ${Yf(lo - .5)}V${Yf(hi + .5)}`, { stroke: COL.chalk, 'stroke-width': 3 }, { d: 0 }), t0, .8);
-  for (let v = lo; v <= hi; v += step) {
+  for (const v of ticks(lo, hi, step)) {
     const g = G(p, { o: 0 });
     path(g, `M${x - 9} ${Yf(v)}H${x + 9}`, { stroke: COL.dim, 'stroke-width': 2.5 });
     T(g, num(v) + unit, { x: x - 46, y: Yf(v) + 9, size: 24, fill: v === 0 ? COL.chalk : COL.dim, font: MATH, anchor: 'end' });
@@ -17,7 +23,7 @@ function thermometer(p, { x = 800, bottom = 600, top = 200, lo = -10, hi = 15, s
   mk('rect', { x: x - 18, y: top - 24, width: 36, height: bulb - top + 24, rx: 18, fill: COL.board, stroke: COL.dim, 'stroke-width': 2.5 }, g);
   mk('circle', { cx: x, cy: bulb, r: 26, fill: color }, g);
   const merc = put(mk('rect', { x: x - 9, width: 18, rx: 9, fill: color }, g), { a_y: Yt(value), a_height: bulb - Yt(value) });
-  for (let v = lo; v <= hi; v += step) {
+  for (const v of ticks(lo, hi, step)) {
     path(g, `M${x - 30} ${Yt(v)}H${x - 18}`, { stroke: COL.dim, 'stroke-width': 2 });
     T(g, `${num(v)}°`, { x: x - 40, y: Yt(v) + 9, size: 24, fill: v === 0 ? COL.chalk : COL.dim, font: MATH, anchor: 'end' });
   }
@@ -266,13 +272,13 @@ function coin(p, side, x, y, t0, r = 34, run = tw) {
 function axes(p, { x0, y0, w, h, xs: [xlo, xhi, xst], ys: [ylo, yhi, yst], xl, yl, t0, ybreak }) {
   const PX = v => x0 + (v - xlo) / (xhi - xlo) * w, PY = v => y0 - (v - ylo) / (yhi - ylo) * h, g = G(p, { o: 0 });
   let d = '';
-  for (let v = xlo + xst; v <= xhi + 1e-9; v += xst) d += `M${PX(v)} ${y0}V${y0 - h}`;
-  for (let v = ylo + yst; v <= yhi + 1e-9; v += yst) d += `M${x0} ${PY(v)}H${x0 + w}`;
+  for (const v of ticks(xlo, xhi, xst).slice(1)) d += `M${PX(v)} ${y0}V${y0 - h}`;
+  for (const v of ticks(ylo, yhi, yst).slice(1)) d += `M${x0} ${PY(v)}H${x0 + w}`;
   mk('path', { d, stroke: COL.chalk, 'stroke-opacity': .1, 'stroke-width': 1.5, fill: 'none' }, g);
   path(g, `M${x0} ${y0 - h - 20}V${y0}H${x0 + w + 20}`, { stroke: COL.chalk, 'stroke-width': 3 });
   if (ybreak) path(g, `M${x0 - 10} ${y0 - 22}L${x0 + 10} ${y0 - 30}M${x0 - 10} ${y0 - 34}L${x0 + 10} ${y0 - 42}`, { stroke: COL.chalk, 'stroke-width': 3 });
-  for (let v = xlo; v <= xhi + 1e-9; v += xst) T(g, String(v), { x: PX(v), y: y0 + 30, size: 20, fill: COL.dim, font: MATH, anchor: 'middle' });
-  for (let v = ylo; v <= yhi + 1e-9; v += yst) T(g, String(v), { x: x0 - 14, y: PY(v) + 7, size: 20, fill: COL.dim, font: MATH, anchor: 'end' });
+  for (const v of ticks(xlo, xhi, xst)) T(g, num(v), { x: PX(v), y: y0 + 30, size: 20, fill: COL.dim, font: MATH, anchor: 'middle' });
+  for (const v of ticks(ylo, yhi, yst)) T(g, num(v), { x: x0 - 14, y: PY(v) + 7, size: 20, fill: COL.dim, font: MATH, anchor: 'end' });
   T(g, xl, { x: x0 + w / 2, y: y0 + 66, size: 24, fill: COL.dim, anchor: 'middle' });
   T(g, yl, { x: x0, y: y0 - h - 36, size: 24, fill: COL.dim, anchor: 'middle' });
   show(g, t0);
@@ -570,11 +576,17 @@ const FAMILIES = ['nat', 'whole', 'int', 'rat', 'irr', 'real'];
 const FAM_COLS = FAMILIES.map(k => [k, k === 'int' ? translate('integerColumn') : NAME[k], COL[k]]);
 const RING_KEYS = ['nat', 'whole', 'int', 'rat', 'irr', 'real'];   // number keys 1–6 in sorting questions
 // Drag number chips into the stage number map. items: [parts, smallest ring, explanation].
-const slot = (k, n) => {
-  if (k === 'real') return [[940, 210], [1000, 760], [820, 800]][n % 3];   // inside Real, outside every other ring
-  const r = RINGS[k];
-  return [r.lx + [-72, 72, 0][n % 3], r.ly + 50 + 56 * Math.floor(n / 2)];
+// Where the n-th chip of a ring goes (keys 1–6 and Show answer): inside that ring and outside every smaller one, which
+// is where place() reads the ring from (check_latex.py tests all eight per ring); the 9th starts over on the 1st.
+const SLOTS = {
+  nat: [[435, 555], [565, 555], [435, 612], [565, 612], [500, 655], [500, 584], [500, 530], [455, 640]],
+  whole: [[435, 440], [565, 440], [340, 545], [660, 545], [340, 605], [660, 605], [393, 665], [607, 665]],
+  int: [[400, 350], [600, 350], [262, 450], [738, 450], [255, 520], [745, 520], [270, 600], [730, 600]],
+  rat: [[380, 245], [620, 245], [175, 400], [825, 400], [165, 480], [835, 480], [180, 560], [820, 560]],
+  irr: [[1060, 420], [1060, 480], [1060, 540], [1060, 600], [985, 450], [1135, 450], [985, 510], [1135, 510]],
+  real: [[940, 210], [1000, 760], [820, 800], [1060, 240], [820, 180], [1110, 660], [940, 290], [900, 700]],
 };
+const slot = (k, n) => SLOTS[k][n % SLOTS[k].length];
 const plain = parts => parts.map(p => typeof p === 'string' ? p : p.ov !== undefined ? p.ov + ' repeating' : p.tex !== undefined ? p.tex : p.f ? p.f.join('/') : p.sup !== undefined ? '^' + p.sup : (p.i ? p.i : '') + '√' + (p.r.f ? p.r.f.join('/') : p.r)).join('');
 const sorter = (items, trayXY) => (body, api) => {
   const L = qlayer();

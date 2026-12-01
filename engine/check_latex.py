@@ -301,6 +301,16 @@ async def check_tex_chapter(browser):
     assert await page.evaluate("document.querySelectorAll('#MJX-SVG-styles').length") == 1
     print(f"PASS replay: every beat repeatable, {calls[1]} formulas converted once each")
 
+    # math.js helpers: every sorter slot lies in its own ring, and tick labels count by index
+    wrong = await page.evaluate("Object.keys(SLOTS).flatMap(k => [...Array(8).keys()].filter(n => regionAt(...slot(k, n)) !== k).map(n => `${k} ${n}`))")
+    assert not wrong, f"sorter slots outside their ring: {wrong}"
+    assert await page.evaluate("ticks(0, 1, .1).map(num).join(' ')") == "0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1"
+    assert await page.evaluate("ticks(-1, 1, .5).map(num).join(' ')") == "−1 −0.5 0 0.5 1"
+    assert await page.evaluate("ticks(-.3, .3, .1).map(num).join(' ')") == "−0.3 −0.2 −0.1 0 0.1 0.2 0.3"
+    assert await page.evaluate("ticks(1000, 1000.5, .1).map(num).join(' ')") == "1000 1000.1 1000.2 1000.3 1000.4 1000.5"
+    assert await page.evaluate("new Set(ticks(0, 1e-6, 1e-7)).size") == 11, "a tiny step keeps its ticks apart"
+    print("PASS maths helpers: sorter slots in their rings, tick labels")
+
     assert not errors, errors
     allowed = {"ch01/", "lib/engine.js", "lib/engine.css", "lib/math.js", "lib/volume.js", "lib/volume.css", "lib/book.css",
                "lib/mathjax.js", "ch01/audio/en/timings.js"}
