@@ -1,0 +1,21 @@
+/* The film's look (here warm paper, ink, one red). Imported by engine.css; engine.py never overwrites it.
+   The first block is the player's palette, the second the film's own (shorts.js reads it: DARK, LIGHT, RED, …); keep
+   the two in step. Fonts: lib/fonts.css and lib/fonts/ from the documentary kit. */
+@import url("fonts.css");
+:root {
+  --page: #1b1916; --board: #ece4d3; --panel: #e2d8c4; --edge: #1b1916;   /* --edge: the frame outline; the page colour, since every shot is full bleed */
+  --chalk: #1f1b16; --dim: #5d5448; --faint: #a89a82;
+  --task: #c8281e; --quiz: #c8281e; --good: #2f6f73; --bad: #c8281e;
+  --vignette: rgba(90, 70, 40, .22);
+  --rule: #c9bca2; --track: #d6cbb4; --track-ask: #d6cbb4;
+  --bar-edge: #c9bca2; --hover: #ddd2bc; --veil: #ece4d3;
+}
+:root {
+  --dark: #1f1b16; --light: #ece4d3; --red: #c8281e; --teal: #2f6f73; --muted: #8a7d68; --mark: #ffd23f; --sea: #123c44;
+}
+/* Every shot is full bleed: square corners like a phone video, and nothing light behind the stage's edge. */
+#frame { border-radius: 0; background: var(--page); }
+/* Where the captions sit: the engine's own rule is wrapped in :where(), so a plain :root rule here wins. For X, which
+   crops an upright video to 4:5, keep the words in y 237.5–1362.5 and raise the captions into that band (shorts.md,
+   step 8): 290 px up from the stage's foot puts theirs at y 1310.
+:root .caption { bottom: 290px; } */

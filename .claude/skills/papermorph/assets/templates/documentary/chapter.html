@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FILM TITLE</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<!-- A documentary chapter: one beat per paragraph of the script (new_book.py put the kit's lib/, with film.js, book.css,
+     fonts.css and fonts/, beside the engine). img/art.js (prep.py) lists the found pictures; traced drawings (traced())
+     and generated clips (anim()) need their files too: take the comment marks off the two lines below once trace.py or
+     frames.py has written them. -->
+<script src="../lib/engine.js"></script>
+<script src="../lib/film.js"></script>
+<script src="audio/en/timings.js"></script>
+<script src="../img/art.js"></script>
+<!-- <script src="../lib/lines.js"></script>   traced(): trace.py --lines site/<book>/lib/lines.js -->
+<!-- <script src="../img/frames.js"></script>  anim(): frames.py -->
+<!-- a map or the globe: the map kit (new_book.py --maps, data from geo.py); when a beat uses globeShot(), start with
+     loadGlobe() before the fonts below: loadGlobe().then(() => Promise.all(…)).then(boot)
+<script src="../img/geo-lite.js"></script>
+<script src="../lib/map.js"></script> -->
+<script>
+'use strict';
+// lead: false — every opening is timed by hand, so the engine never pulls a beat's first reveal earlier
+const CHAPTER = { number: 1, title: 'FILM TITLE', minutes: 10, language: 'en', lead: false };
+
+const OPEN_PRE = 5;   // seconds of title and music before the first line
+
+/* ---------- beats ----------
+   [id, title, run, extra]: id names audio/en/<id>.mp3 and its TIMINGS entry; m('mark') is the time a word is heard.
+   `pre` gives the picture (and music) seconds before the narration starts. */
+const BEATS = [
+  ['open', 'Title', (m, D) => {
+    const p = panel(0);
+    const ti = key(p, 'FILM TITLE', 800, 420, .5, { size: 96 });
+    hide(ti, OPEN_PRE - .9, .6);
+    if (ART['first-picture']) {   // the kit's sample picture: until prep.py has written one by that name into img/art.js, the title stands alone
+      const g = pic(p, 'first-picture', { x: 800, y: 360, h: 460, at: OPEN_PRE - .6 });   // clear of the line typed under it
+      push(g, OPEN_PRE, D);   // a slow push-in while it is talked about
+    }
+    // above the captions, which take the bottom of the stage (CAPTION_TOP, from film.js)
+    say(p, ['The first line, typed as it is spoken.'], 800, CAPTION_TOP - 20, m('first'), m('first') + 2, { size: 48, anchor: 'middle' });
+  }, { pre: OPEN_PRE }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+/* ---------- music ----------
+   One music(file, [beat ids], gain, fade) per part of the film; window.MUSIC_UP_IN_PRE lifts it in a music-only opening. */
+window.MUSIC_UP_IN_PRE = ['open'];
+// music('audio/bgm/part1.mp3', ['open'], .4, 3);
+
+// the fonts must be in before words are measured
+Promise.all(['600 40px Oswald', '500 40px Oswald', 'italic 400 40px "EB Garamond"', '400 40px "EB Garamond"']
+  .map(f => document.fonts.load(f))).then(boot);
+</script>
+</body>
+</html>

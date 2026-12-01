@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papermorph: the animated bookshelf</title>
+<meta name="description" content="A little library of books brought to life. Watch animated lessons, explore the ideas, and try them yourself.">
+<link rel="canonical" href="https://papermorph.diamonddoge.org/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Papermorph">
+<meta property="og:title" content="Papermorph: the animated bookshelf">
+<meta property="og:description" content="A little library of books brought to life. Watch animated lessons, explore the ideas, and try them yourself.">
+<meta property="og:url" content="https://papermorph.diamonddoge.org/">
+<meta property="og:image" content="https://papermorph.diamonddoge.org/assets/bookshelf.webp">
+<meta property="og:image:alt" content="A wooden bookshelf of animated books">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2b27'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f0b45a'%3E∞%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="assets/shelf/wall.webp" as="image" fetchpriority="high" media="(min-width: 701px)">
+<link rel="preload" href="lib/fonts/Oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="lib/bookshelf.css">
+<script src="lib/bookshelf.js" defer></script>
+</head>
+<body>
+<main id="shelf">
+ <div class="scene">
+  <h1 class="banner">
+    <a href="work/" aria-label="Papermorph: work with us">
+      <svg viewBox="0 0 1000 176" role="img" aria-hidden="true">
+        <defs>
+          <pattern id="cloth" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#1c1f1d"/><path d="M0 28 14 4 28 28M0 0l14 24L28 0" fill="none" stroke="#e9e4d6" stroke-opacity=".16" stroke-width="1.2"/><circle cx="14" cy="14" r="1.6" fill="#e9e4d6" fill-opacity=".3"/></pattern>
+          <pattern id="trim" width="22" height="16" patternUnits="userSpaceOnUse"><rect width="22" height="16" fill="#131514"/><circle cx="11" cy="8" r="4.5" fill="none" stroke="#e9e4d6" stroke-opacity=".7" stroke-width="1.4"/></pattern>
+          <pattern id="w1" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#f3efe3"/><circle cx="5" cy="5" r="1.2" fill="#2a2a26"/></pattern>
+          <pattern id="w2" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="12" height="12" fill="#f3efe3"/><path d="M0 6h12" stroke="#2a2a26" stroke-width="1.3"/></pattern>
+          <pattern id="w3" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#efeadc"/><path d="M8 2 14 14H2Z" fill="none" stroke="#2a2a26" stroke-width="1.1"/></pattern>
+          <pattern id="b1" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#1a8ce8"/><circle cx="3" cy="3" r="1.6" fill="#a6dcff"/><circle cx="9" cy="9" r="1.1" fill="#0b4fa8"/></pattern>
+          <pattern id="b2" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)"><rect width="14" height="14" fill="#0f6fd6"/><path d="M0 7q3.5-5 7 0t7 0" fill="none" stroke="#9fd6ff" stroke-width="1.2"/></pattern>
+          <filter id="cut" x="-5%" y="-10%" width="110%" height="125%">
+            <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="1" seed="4"/>
+            <feDisplacementMap in="SourceGraphic" scale="3.2"/>
+            <feDropShadow dx="2" dy="4" stdDeviation="2.2" flood-color="#000" flood-opacity=".55"/>
+          </filter>
+        </defs>
+        <rect width="1000" height="176" fill="url(#cloth)"/>
+        <text x="30 122.8 213.4 306.2 381.8 479.2 593.5 689.8 787.2 880" y="146" filter="url(#cut)"
+              font-family="Oswald, 'Arial Narrow', sans-serif" font-weight="600" font-size="150"><tspan fill="url(#w1)">P</tspan><tspan fill="url(#b1)">A</tspan><tspan fill="url(#w2)">P</tspan><tspan fill="url(#w3)">E</tspan><tspan fill="url(#b2)">R</tspan><tspan fill="url(#w1)">M</tspan><tspan fill="url(#w3)">O</tspan><tspan fill="url(#b1)">R</tspan><tspan fill="url(#w2)">P</tspan><tspan fill="url(#b2)">H</tspan></text>
+        <rect y="160" width="1000" height="16" fill="url(#trim)"/>
+      </svg>
+      <span class="visually-hidden">Papermorph</span>
+      <span class="work-sign" aria-hidden="true">Work with us &rarr;</span>
+    </a>
+  </h1>
+
+  <section class="special" aria-labelledby="apollo-title">
+    <div class="ship">
+      <a class="ship-link" href="one-source/"><img src="assets/apollo/ship.webp" width="1200" height="475" decoding="async" alt="One article, four shapes: how this Apollo 13 special was made"></a>
+      <h2 class="label" id="apollo-title">Apollo 13 special: one source, four shapes</h2>
+      <p class="credit">Photographs: NASA, public domain</p>
+    </div>
+    <div class="cards">
+      <a class="book" href="apollo-13/">
+        <span class="doc"><img src="assets/apollo/film.webp" width="560" height="420" decoding="async" alt=""></span>
+        <span class="tag"><b><span class="visually-hidden">Apollo 13: </span>The film</b><em>Documentary, 5 min</em><span>A Moon landing that became a rescue, with the real radio call.</span></span>
+      </a>
+      <a class="book" href="apollo-13/#shorts">
+        <span class="doc"><img src="assets/apollo/shorts.webp" width="560" height="420" decoding="async" alt=""></span>
+        <span class="tag"><b><span class="visually-hidden">Apollo 13: </span>The shorts</b><em>Upright, 3 episodes</em><span>One point each: the lifeboat, two pushes, the air filter.</span></span>
+      </a>
+      <a class="book" href="apollo-13-explore/">
+        <span class="doc"><img src="assets/apollo/explore.webp" width="560" height="420" decoding="async" alt=""></span>
+        <span class="tag"><b><span class="visually-hidden">Apollo 13: </span>The path</b><em>Explorable, 8 stops</em><span>Drag the mission clock around the Moon and home.</span></span>
+      </a>
+      <a class="book" href="apollo-13-scroll/">
+        <span class="doc"><img src="assets/apollo/scroll.webp" width="560" height="420" decoding="async" alt=""></span>
+        <span class="tag"><b><span class="visually-hidden">Apollo 13: </span>The story</b><em>Scroll story, 20 steps</em><span>Scroll, and the pictures change from launch to splashdown.</span></span>
+      </a>
+    </div>
+  </section>
+
+  <div class="case">
+    <div class="cap" aria-hidden="true"></div>
+    <section class="shelf lessons" aria-labelledby="lessons-title">
+      <div class="row">
+        <a class="book" data-book="elementary-algebra" href="elementary-algebra/">
+          <span class="doc"><img src="assets/covers/elementary-algebra.webp" width="960" height="540" alt=""><span class="ct" aria-hidden="true">Elementary Algebra</span></span>
+          <span class="tag"><b>Elementary Algebra</b><em>Lessons, 68 chapters</em><span>Pre-algebra and algebra, narrated and animated, with quick checks and chapter practice.</span></span>
+        </a>
+        <a class="book" data-book="linear-algebra" href="linear-algebra/">
+          <span class="doc"><img src="assets/covers/linear-algebra.webp" width="960" height="540" alt=""><span class="ct" aria-hidden="true">Linear Algebra</span></span>
+          <span class="tag"><b>Linear Algebra</b><em>Lessons, 40 chapters</em><span>Lines, planes and matrices you can drag in 2D and 3D, after MIT OCW 18.06, lectures 1&ndash;5.</span></span>
+        </a>
+        <a class="book" data-book="math-notebook" href="math-notebook/">
+          <span class="doc"><img src="assets/covers/math-notebook.webp" width="960" height="935" style="object-position: 0 40%" alt=""><span class="ct" aria-hidden="true">Elementary Mathematics</span></span>
+          <span class="tag"><b>Elementary Mathematics</b><em>Lessons, 23 chapters</em><span>Middle-school mathematics, narrated and animated, with quick checks and chapter practice.</span></span>
+        </a>
+        <a class="book" data-book="science" href="science/">
+          <span class="doc"><img src="assets/covers/science.webp" width="960" height="540" alt=""><span class="ct" aria-hidden="true">Elementary Physics</span></span>
+          <span class="tag"><b>Elementary Physics</b><em>Lessons, 9 chapters</em><span>Motion and forces, machines, energy, light and sound, electricity and magnetism.</span></span>
+        </a>
+      </div>
+      <div class="lip"><h2 class="label" id="lessons-title">Lessons</h2></div>
+    </section>
+
+    <section class="shelf pictures" aria-labelledby="pictures-title">
+      <div class="row">
+        <a class="book" data-book="millions-of-cats" href="millions-of-cats/">
+          <span class="doc"><img loading="lazy" decoding="async" src="assets/covers/millions-of-cats.webp" width="960" height="540" style="object-position: 28% 50%" alt=""><span class="ct" aria-hidden="true">Millions of Cats</span></span>
+          <span class="tag"><b>Millions of Cats</b><em>Cut from the 1928 pages</em><span>Wanda G&aacute;g&rsquo;s own drawings, lifted from the scan and set moving, read aloud.</span></span>
+        </a>
+        <a class="book" data-book="little-red-riding-hood" href="little-red-riding-hood/">
+          <span class="doc"><img loading="lazy" decoding="async" src="assets/covers/little-red-riding-hood.webp" width="960" height="540" style="object-position: 50% 40%" alt=""><span class="ct" aria-hidden="true">Little Red Riding Hood</span></span>
+          <span class="tag"><b>Little Red Riding Hood</b><em>Paper cut-out</em><span>Stop motion drawn entirely in code. In the meadow, Red asks and the child finds.</span></span>
+        </a>
+        <a class="book" data-book="little-horse" href="little-horse/">
+          <span class="doc"><img loading="lazy" decoding="async" src="assets/covers/little-horse.webp" width="960" height="540" style="object-position: 64% 50%" alt=""><span class="ct" aria-hidden="true">Little Horse</span></span>
+          <span class="tag"><b>The Little Horse Crosses the River</b><em>Paper cut-out, 小马过河</em><span>A Chinese folk tale. Little Horse asks, the child finds and taps.</span></span>
+        </a>
+        <a class="book" data-book="joke-collection" href="joke-collection/">
+          <span class="doc"><img loading="lazy" decoding="async" src="assets/covers/joke-collection.webp" width="960" height="540" style="object-position: 22% 50%" alt=""><span class="ct" aria-hidden="true">Joke Collection</span></span>
+          <span class="tag"><b>Joke Collection</b><em>Short films, 7 episodes</em><span>Painted sets and paper puppets moved by code, one joke an episode.</span></span>
+        </a>
+      </div>
+      <div class="lip"><h2 class="label" id="pictures-title">Picture books</h2></div>
+    </section>
+
+    <section class="shelf films" aria-labelledby="films-title">
+      <div class="row">
+        <a class="book" data-book="madness" href="madness/">
+          <span class="doc"><img loading="lazy" decoding="async" src="assets/covers/madness.webp" width="520" height="760" style="object-position: 50% 30%" alt=""><span class="ct" aria-hidden="true">Madness and Civilization</span></span>
+          <span class="tag"><b>Madness and Civilization</b><em>Documentary, 10 min</em><span>Michel Foucault&rsquo;s book as a short film, and the same story as upright shorts.</span></span>
+        </a>
+        <a class="book" data-book="pandemic" href="pandemic/">
+          <span class="doc"><img loading="lazy" decoding="async" src="assets/covers/pandemic.webp" width="640" height="520" style="object-position: 50% 50%" alt=""><span class="ct" aria-hidden="true">The Pandemic</span></span>
+          <span class="tag"><b>The Pandemic</b><em>Documentary, 7 min</em><span>From a market in Wuhan to the count of the dead. Also as shorts and a scroll story.</span></span>
+        </a>
+        <a class="book" data-book="maps" href="maps/">
+          <span class="doc"><img loading="lazy" decoding="async" src="assets/covers/maps.webp" width="440" height="470" alt=""><span class="ct" aria-hidden="true">Explorable maps</span></span>
+          <span class="tag"><b>Explorable maps</b><em>2 maps</em><span>Europe 1919&ndash;1929 and Japan 1868&ndash;1878: four lives walking the map, a year at a time.</span></span>
+        </a>
+        <a class="book" data-book="shooting-an-elephant" href="shooting-an-elephant/">
+          <span class="sign" aria-hidden="true">Interactive</span>
+          <span class="doc"><img loading="lazy" decoding="async" src="assets/covers/shooting-an-elephant.webp" width="960" height="631" style="object-position: 38% 50%" alt=""><span class="ct" aria-hidden="true">Shooting an Elephant</span></span>
+          <span class="tag"><b>Shooting an Elephant</b><em>Interactive documentary</em><span>George Orwell&rsquo;s 1936 essay in his own words. You hold the rifle.</span></span>
+        </a>
+      </div>
+      <div class="lip"><h2 class="label" id="films-title">Documentaries</h2></div>
+    </section>
+
+    <section class="shelf archive" aria-labelledby="archive-title">
+      <div class="row spines">
+        <a class="spine" href="three-little-pigs/" style="--c: #8a2b24; --w: 48; --h: 124"><span>The Three Little Pigs</span></a>
+        <a class="spine leather" href="tulip-mania/" style="--c: #2f4a35; --w: 38; --h: 106"><span>Tulip Mania</span></a>
+        <a class="spine" href="cwtfigo-promo/" style="--c: #c4531c; --w: 40; --h: 116"><span>CWTFIGO</span></a>
+      </div>
+      <div class="lip"><h2 class="label" id="archive-title">Archive</h2></div>
+    </section>
+    <nav class="drawers" aria-label="Elsewhere">
+      <a class="drawer" href="https://github.com/DozenTwelve/Papermorph" target="_blank" rel="noopener noreferrer"><span class="visually-hidden">GitHub: the source, and the Skill that makes these books</span></a>
+      <a class="drawer" href="https://www.youtube.com/@AnotherGameDoge" target="_blank" rel="noopener noreferrer"><span class="visually-hidden">YouTube: the films</span></a>
+    </nav>
+  </div>
+
+ </div>
+
+</main>
+</body>
+</html>

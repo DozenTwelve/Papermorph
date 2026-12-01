@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elementary Physics — Papermorph</title>
+<meta name="description" content="The physics chapters of a middle-school science notebook — motion and forces, machines, energy and heat, light and sound, electricity and magnetism — as narrated animations with quick checks.">
+<link rel="canonical" href="https://papermorph.diamonddoge.org/science/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Papermorph">
+<meta property="og:title" content="Elementary Physics — Papermorph">
+<meta property="og:description" content="The physics chapters of a middle-school science notebook — motion and forces, machines, energy and heat, light and sound, electricity and magnetism — as narrated animations with quick checks.">
+<meta property="og:url" content="https://papermorph.diamonddoge.org/science/">
+<meta property="og:image" content="https://papermorph.diamonddoge.org/assets/bookshelf.webp">
+<meta property="og:image:alt" content="A wooden bookshelf of animated books">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2b27'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f0b45a'%3E∞%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="lib/units.css">
+<link rel="stylesheet" href="lib/contents.css">
+<link rel="stylesheet" href="../lib/books.css">
+<script src="lib/units.js"></script>
+<script src="lib/contents.js"></script>
+<script src="unit-art.js"></script>
+<link rel="expect" href="#ch09" blocking="render">
+</head>
+<body>
+<section id="cover">
+  <div class="chalk" aria-hidden="true"><!-- a few faint formulas or phrases from the book, drawn in chalk -->
+    <span style="left:7%;top:13%;--d:1.6">speed = distance ÷ time</span>
+    <span style="right:8%;top:17%;--d:1.9">motion is relative</span>
+    <span style="left:5%;bottom:20%;--d:2.2">+2 m/s → −2 m/s</span>
+    <span style="right:6%;bottom:15%;--d:2.5">5 m/s²</span>
+  </div>
+  <svg class="mascot draw" id="guide" width="210" height="147" aria-hidden="true"></svg>
+  <h1>Elementary Physics</h1>
+  <p class="kicker">An animated science book: physics</p>
+  <p class="lede">The physics chapters of a middle-school science notebook, as short narrated animations with quick checks: nine chapters from motion to electrical energy, and two samples.</p>
+  <div class="acts">
+    <a class="btn go" href="#contents" data-t="open">Open the book<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5 11.5 8 6 13.5 4.6 12.1 8.7 8 4.6 3.9z"/></svg></a>
+    <a class="btn quiet" id="resume" hidden></a>
+  </div>
+  <p class="meta" id="meta"></p>
+  <a class="back-shelf cover-back" href="../">← Back to the bookshelf</a>
+</section>
+
+<main id="contents">
+  <header class="top">
+    <a class="home" href="#book" aria-label="Back to the cover" data-t-label="toCover"><svg class="mascot" id="guideSmall" width="52" height="36" aria-hidden="true"></svg><strong>Elementary Physics</strong></a>
+    <span class="prog" id="prog"></span>
+    <a class="back-shelf contents-back" href="../">← Bookshelf</a>
+  </header>
+  <div id="units"></div>
+</main>
+
+<script>
+// Add a chapter here when its lesson is ready; chapters are numbered in order from start.
+Contents.book({
+  start: { unit: 1, chapter: 9, label: 1 },   // folders keep the book's numbers (ch09–ch17), shown from 1
+  units: [   // [unit title, [[chapter title, minutes, { href, chapter }?], ...], { unit, chapter, sample }?]
+    ['Motion, Forces, and Work', [['Motion', 18], ['Force and Newton’s Laws of Motion', 13], ['Gravity, Friction, and More Forces in Everyday Life', 15], ['Work and Machines', 14]]],
+    ['Energy', [['Forms of Energy', 11], ['Thermal Energy', 11], ['Light and Sound Waves', 15], ['Electricity and Magnetism', 14], ['Electrical Energy Sources', 12]]],
+    ['Special editions, and outer space', [['Motion, clay edition (made with Blender)', 18, { href: '../physics-clay/', chapter: 1 }],
+      ['Forms of Energy, light notebook edition', 9, { href: '../physics-notebook/ch13/', chapter: 5 }],
+      ['The Sun-Earth-Moon System', 14, { chapter: 10 }]], { chapter: 19, sample: true }],
+  ],
+  hues: ['#f4a48c', '#8fd6b0', '#86c9e8', '#bba8ee', '#f0b45a'],   // unit 2 (energy) green; the samples blue
+});
+</script>
+</body>
+</html>
