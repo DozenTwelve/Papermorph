@@ -1,0 +1,56 @@
+# The book folder, preview and export
+
+The book is static: HTML, JS, CSS, MP3, with no build step, backend, database or accounts; reading progress lives in the browser (`localStorage`). The runnable output is `site/<book>/`; source material and production notes stay outside it.
+
+## Start a book folder
+
+Once per new slug, from the folder that holds `site/`, `books/`, `content/` and `tools/`:
+
+```sh
+python3 SKILL/scripts/new_book.py lesson|picture|documentary|shorts <book> [--chapter N] [--lang xx] [--maps] [--painted] [--clay]
+```
+
+`--clay` adds the optional Blender scene and page loader for any of these four kinds; the tier's page stays its starting skeleton. Follow [clay.md](clay.md#start-a-clay-chapter) to render and integrate the example.
+
+`scroll` and `explore` start the two pages that run without the engine; their own files say what they copy ([scroll.md](../films/scroll.md), [explore.md](../explore/explore.md)).
+
+For the engine's tiers it runs `engine.py` into `site/<book>/lib/` (the engine, plus `lib/book.css` for this book's settings), copies the tier's kit and templates (chapter page, cover or series page, sample narration, a picture book's paper kit and `sets.js`, a film's `film.js` or `shorts.js`, with `--maps` the map kit, with `--painted` a picture book's `painted.json`) and its `style.json` template into `books/<book>/`, makes the working folders and prints the next commands, among them the `shot.py` still that becomes a series page's `img/cover.webp`. The slug is lower-case letters, digits and hyphens (it names the folders and the address); the script stops on any other and suggests one. A file already in `books/` or `content/` (a narration file written at the script stop, a `style.json` from the style conversation) is kept and named in the output. It refuses a slug whose `site/<book>/` exists: the next chapter of an existing book is a copy of its last chapter's folder with `CHAPTER` changed (`number`, `title`, and the previous chapter's `next` pointed at it) and its own narration file in `content/<book>/chNN/`. `--chapter N` starts a new book at chapter N, with no `next` yet. Each tier's file says what comes next.
+
+When one source becomes several shapes (*Apollo 13* became a film, shorts, a scroll page and an explore page), keep one research folder for all of them, `books/<source>/`, with the sources, facts and pictures, and each shape's own notes and `style.json` in a folder inside it (`books/apollo-13/scroll/style.json`); `new_book.py` puts the `style.json` in `books/<book>/`, so move it there. Each shape reads the others' `style.json` before asking what they already settle.
+
+## Every book
+
+- Use the agreed primary language: the narration source is `narration.<lang>.json`, the chapter loads `audio/<lang>/timings.js`, and `CHAPTER.language` matches (default `en`; it picks the audio folder). Set the same `<html lang>` in `index.html` and every chapter: the player and the contents page take their interface text from it ([core/engine.md](engine.md); Arabic right to left, [rtl.md](rtl.md)). `new_book.py --lang` writes the language into the pages it copies (with `dir="rtl"` for Arabic, Hebrew, Persian and Urdu) and an Edge voice of that language (its `VOICES` list) into the narration file and a new `style.json`; a language not in the list, and a picture book's character `voices`, keep the kit's English voice, and the script names each one to recast before `tts.py`. Take `voice` and `rate` from `style.json`, and translate the template's visible text (titles, lede, prompts) before the pilot.
+- A chapter's minutes appear on its title screen (`CHAPTER.minutes`), its contents card and any series card, the same number in each: the `dur`s in `timings.js` plus about 15 s per question (each entry of a `quiz()`), rounded to whole minutes and never below 1. No script works it out (309 s of voice and 10 entries make 7.7, so 8).
+- Each book has its own engine copy, kept in step by `engine.py` ([core/engine.md](engine.md)). The engine and the cover or series page take the progress key from the book's URL folder ([core/engine.md](engine.md#player)), so moving a book resets its readers' progress unless `--progress-key` is set in `lib/book.css`.
+- A chapter returns to its book's index; the book opens directly at `/<book>/` and needs no parent index page. Every chapter but the last sets `CHAPTER.next` to the next one.
+
+## Local preview and delivery
+
+Audio playback needs HTTP:
+
+```sh
+python3 SKILL/scripts/serve.py 8765 site   # no-store, so edits are never hidden by the browser cache
+```
+
+Open `http://localhost:8765/<book>/`. Confirm the index opens its chapters, chapters return to it, and any reference links open their works. Deliver `site/<book>/` with the preview command and entry URL, the available chapter count and unresolved issues; source PDFs, extracted pages and narration drafts are not part of it. Putting a book on a bookshelf and hosting it are separate tasks.
+
+## Languages
+
+Write narration and on-screen text in one language first. A second language comes after the book is done and approved: keep beat and question ids stable, add `narration.<lang>.json` and audio per language, and agree with the user how switching behaves mid-chapter before building it.
+
+## Video export
+
+```sh
+uv run --with playwright --with numpy SKILL/scripts/export.py chNN --url http://localhost:8765/<book>/ --out OUT
+```
+
+It renders the beats to `OUT/chNN.mp4` (1080p, or 1080 × 1920 on the upright stage; 30 fps) plus `OUT/chNN.srt` to upload with it (a line whose first letter is Arabic or Hebrew starts with U+200F, so it shows in order). Frames come from seeking the beat clock and the sound is mixed by the page's own rules, so the video matches the page; `export.py --help` has the details (a page with its own sound player, odd sizes, the source tags).
+
+- A lesson's question beats are left out and its video ends on a 4 s card pointing to the interactive lesson; `--link <chapter URL>` puts the lesson's address on it. A picture book or a film ends on its own last scene (leave `--link` off: it would add a title-and-link card). In a film with `CHAPTER.film` the asks stay: each holds its picture for the beat's `hold` s (1.5 by default) with the music up at 70 %, then plays on as if the reader had acted ([documentary.md](../films/documentary.md#interactive-moments)).
+- **`video`** in a beat's fourth slot: `video: false` leaves the beat out; `video: S` ends it S s into its clock, sound and captions cut there, with no wait. A game that only works on the page goes out this way ([listen-and-find.md](../picture-books/listen-and-find.md); *The Little Horse* keeps only its mill stop's first line, `video: PRE8 + 3.6`). The run names the beats it left out and warns about a `findWords` stop with no `video`.
+- **Loudness.** The sound is levelled to `--lufs` integrated (default −16, which video sites and phones play without turning it up much; YouTube plays louder uploads at −14), true peak under −1.5 dBTP, and the run prints it as mixed and in the MP4 (*The Little Horse*'s first scene: −19.9 LUFS mixed, −16.1 LUFS and −1.7 dBTP in the MP4). `--lufs off` keeps the page's mix, turned down only if it would clip.
+- `--captions` burns the page's own captions into the frames, as a reader with captions on sees them, with no ffmpeg subtitle filter (Homebrew's ffmpeg 9 has neither `subtitles` nor `drawtext`). `--stems` also writes `OUT/chNN.voice.wav`, `.effects.wav` and `.music.wav` as the page plays them, before levelling: to measure a bed against a line ([effects-and-music.md](../films/effects-and-music.md#sound-effects) has the figures), or for an editor.
+- `--to BEAT` stops after that beat, for a quick look at the opening; `--height 720 --fps 10` makes a quick check copy. A failed run leaves an earlier `chNN.mp4` alone.
+- Frames are shot by `--jobs` browsers at once (default half the CPU threads, at most 8) and encoded on the first hardware H.264 encoder that works, else libx264. An 82 s upright short took 45 s on a 20-thread PC with an NVIDIA card and 3 min with one browser. A step over `--timeout` s (default 120) stops the run naming the beat and frame; on a busy machine give it longer or use fewer `--jobs`.
+- Video files are large (tens of megabytes for a 1080p episode, more than a static host such as Cloudflare Pages takes per file): upload them to the video site, not into `site/`.

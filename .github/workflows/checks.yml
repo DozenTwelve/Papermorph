@@ -1,0 +1,73 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  skill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Skill docs agree with its files
+        run: python3 .github/scripts/check_skill.py
+      - name: Narration captions and marks (no voice needed)
+        run: python3 .github/scripts/check_tts_text.py
+      - name: new_book.py keeps files the user wrote first
+        run: python3 .claude/skills/papermorph/scripts/new_book.py --selftest
+      - name: engine.py downloads a release's engine file, or the tarball for a release without one
+        run: python3 .claude/skills/papermorph/scripts/engine.py --selftest
+      - name: Python scripts (pyflakes errors, no unused-import noise)
+        run: pipx run ruff check --select F,E9 --ignore F401 --output-format concise .claude/skills/papermorph/scripts .github engine
+
+  sound:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Sound tools' self-tests (levelling, music cut, effect recipes)
+        working-directory: .claude/skills/papermorph/scripts
+        run: |
+          python3 level.py --selftest
+          uv run --with numpy python music.py --selftest
+          uv run --with numpy python sfx.py --selftest
+          uv run --with pillow --with numpy python prep.py --selftest
+          uv run --with pillow --with numpy --with scipy python cutout.py --selftest
+
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Engine copies, lint, script syntax
+        run: python3 .github/scripts/check_site.py
+
+  clay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Clay kit's guards, without Blender
+        run: |
+          uv run --with numpy python .claude/skills/papermorph/scripts/claykit.py --selftest
+          uv run --with numpy python site/physics-clay/make/check_build.py
+
+  scorm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Chromium for Playwright
+        run: uv run --with playwright playwright install --with-deps chromium
+      - name: A new lesson book as SCORM 2004 and 1.2, in the mock LMS
+        run: uv run --with playwright python3 .claude/skills/papermorph/assets/scorm/test/check_scorm.py --selftest
