@@ -25,7 +25,7 @@ with lib/mathjax.js keeps it in step like the rest.
 import argparse, filecmp, os, shutil, sys, tarfile, tempfile, urllib.error, urllib.request
 from pathlib import Path
 
-DEFAULT = 'DozenTwelve/Papermorph@engine-v2.15'   # follows the latest compatible release
+DEFAULT = 'DozenTwelve/Papermorph@engine-v2.16'   # follows the latest compatible release
 OWN = 'book.css'
 PACK = 'https://github.com/{repo}/releases/download/{ref}/papermorph-{ref}.tar.gz'   # engine/ alone, ~1 MB
 TARBALL = 'https://codeload.github.com/{repo}/tar.gz/{ref}'   # the whole repository, hundreds of MB
