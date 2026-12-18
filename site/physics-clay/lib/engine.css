@@ -50,12 +50,14 @@ button[hidden] { display: none; }
 
 /* Question cards inside the picture. */
 .card { position: absolute; padding: 20px 26px; border-radius: 20px; background: color-mix(in srgb, var(--panel) 97%, transparent); border: 1.5px solid var(--edge); border-inline-start: 7px solid var(--quiz); box-shadow: 0 14px 44px rgba(0, 0, 0, .35); }
-.card.band { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "pic head body acts" "pic fb body acts"; column-gap: 28px; align-items: center; align-content: center; min-height: 150px; }
+.card.band { display: grid; grid-template-columns: auto minmax(min(240px, 20%), 1fr) auto auto; grid-template-areas: "pic head body acts" "pic fb body acts"; column-gap: 28px; align-items: center; align-content: center; min-height: 150px; }
 .band .mascot { grid-area: pic; }
 .band .head { grid-area: head; align-self: end; }
 .band .fb { grid-area: fb; align-self: start; }
 .band .body { grid-area: body; }
-.band .acts { grid-area: acts; }
+.band .acts { grid-area: acts; flex-wrap: wrap; }   /* Check and Show answer stack only when the card is squeezed */
+.band .btn { white-space: normal; }   /* a long translated label wraps instead of leaving the card */
+:root[data-stage="portrait"] .card.band { grid-template-columns: auto minmax(min(240px, 20%), 1fr) auto; grid-template-areas: "pic head acts" "pic fb acts" "body body body"; }
 .side .mascot { float: inline-end; margin-block: -2px 6px; margin-inline: 10px -4px; }
 .kicker { margin: 0 0 4px; font-size: 20px; font-weight: 600; color: var(--quiz); }
 .prompt { margin: 0; font-size: 28px; line-height: 1.35; }
