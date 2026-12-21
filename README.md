@@ -114,6 +114,12 @@ The shelf is a set of examples: the shapes that suit a maths book, a language co
 
 **Can I make a book from any PDF?** Yes, for your own use. The finished book contains new explanations and drawings, not the PDF's pages, but publishing a book based on someone else's textbook is your call to check.
 
+## Built on Papermorph
+
+Independent projects that use the engine, kept by their own authors:
+
+- **[Interactive Book](https://github.com/ahmdmusa/papermorph-Interactive-Book)** by Ahmed Mousa: turns a `book.json` into one offline HTML file for classrooms with poor connectivity, with explanations in Arabic and hands-on electronics labs ([examples](https://ahmdmusa.github.io/papermorph-Interactive-Book/)).
+
 ## Contributing
 
 Fixes to the Skill and the player are welcome. Please don't open pull requests that add a copyrighted book, its PDF, or lessons made from one. How to set up, run the checks and send a change: [CONTRIBUTING.md](CONTRIBUTING.md). Agents changing the repository: start with [AGENTS.md](AGENTS.md).
