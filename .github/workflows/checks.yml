@@ -33,7 +33,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: ffmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Sound tools' self-tests (levelling, music cut, effect recipes)
+      - name: Sound and picture tools' self-tests (levelling, music cut, effect recipes, cutting and lifting)
         working-directory: .claude/skills/papermorph/scripts
         run: |
           python3 level.py --selftest
@@ -41,6 +41,7 @@ jobs:
           uv run --with numpy python sfx.py --selftest
           uv run --with pillow --with numpy python prep.py --selftest
           uv run --with pillow --with numpy --with scipy python cutout.py --selftest
+          uv run --with pillow --with numpy --with opencv-python-headless python lift.py --selftest
 
   site:
     runs-on: ubuntu-latest

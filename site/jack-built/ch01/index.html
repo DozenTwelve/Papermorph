@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The House That Jack Built</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render">
+</head>
+<body>
+<!-- The House That Jack Built (Randolph Caldecott, 1878), a sample: two colour plates and a line drawing. Every set is a
+     page (img/sets/) and every actor a drawing lifted off it in its own colours (img/cut/, SKILL/scripts/lift.py;
+     lib/cut.js moves them). Order matters: engine, sets, cut pieces, kit, audio data, helpers, scenes. -->
+<script src="../lib/engine.js"></script>
+<script src="../img/sets/sets.js"></script>
+<script src="../img/cut/cut.js"></script>
+<script src="../img/puppets/baked.js"></script>
+<script src="../lib/paper.js"></script>
+<script src="../lib/cut.js"></script>
+<script src="audio/en/timings.js"></script>
+<script src="audio/en/mouths.js"></script>
+<script src="audio/en/shots.js"></script>
+<script src="../lib/shared.js"></script>
+<script src="../lib/jack.js"></script>
+<script src="scene1.js"></script>
+<script src="scene2.js"></script>
+<script src="scene3.js"></script>
+<script src="scene4.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 1, title: 'The House That Jack Built', minutes: 1, language: 'en', film: true, questionKeys: false };
+try { if (localStorage.getItem('captions') === null) setCaptions(true, false); } catch {}   // captions on at the first visit
+
+// the goose asks for a rose, the stone, then the dog, whose waking up is the next scene
+const FIND3 = [{ word: 'rose', clip: 'q-rose' }, { word: 'stone', clip: 'q-stone' }, { word: 'dog', clip: 'q-dog' }];
+const BEATS = [
+  ['scene1', 'This is the Cat', (m, D) => scene1(panel(0), D, m), { lead: false, pre: PRE1 }],
+  ['scene2', 'This is the Dog', (m, D) => scene2(panel(0), D, m), { lead: false, pre: PRE2 }],
+  ['scene3', 'Somebody is peeping', (m, D) => scene3(panel(0), D), { lead: false, pre: PRE3, ask: done => findWords(THINGS3, FIND3, done, { end: 'q-done', there: 'q-there' }), video: false }],
+  ['scene4', 'Uh-oh!', (m, D) => scene4(panel(0), D), { lead: false, pre: PRE4 }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+music('audio/bgm/theme.mp3', ['scene1', 'scene2', 'scene3', 'scene4'], +(new URLSearchParams(location.search).get('bgm') || .35));
+window.MUSIC_UP_IN_PRE = true;
+boot();
+</script>
+</body>
+</html>
