@@ -7,10 +7,10 @@ const twos = q => Math.floor(q * FPS / 2) * 2 / FPS;
 const flick = (q, ...ts) => { let v = 0; for (const t of ts) if (q >= t && q < t + .5) v += Math.sin((q - t) / .5 * Math.PI * 3) * (1 - (q - t) / .5); return v; };   // an ear flick: two quick beats dying away
 
 // An eyelid over a drawn eye, in the part it belongs to: page centre, half-width, half-height, the fur's colour.
-function eyelid(puppet, name, part, [px, py], rx, ry, fill, tilt = 0, line = true) {
+function eyelid(puppet, name, part, [px, py], rx, ry, fill, tilt = 0) {
   const C = CUT[name], x = (px - C.pa[0]) * C.sc, y = (py - C.pa[1]) * C.sc, g = mk('g', { transform: `translate(${x} ${y}) rotate(${tilt})` }, puppet.part[part]);
   mk('ellipse', { rx: rx * C.sc, ry: ry * C.sc, fill }, g);
-  if (line) mk('path', { d: `M${-rx * C.sc},${ry * .25 * C.sc} Q0,${ry * C.sc} ${rx * C.sc},${ry * .1 * C.sc}`, fill: 'none', stroke: '#7a4a34', 'stroke-width': 4 * C.sc, 'stroke-linecap': 'round' }, g);
+  mk('path', { d: `M${-rx * C.sc},${ry * .25 * C.sc} Q0,${ry * C.sc} ${rx * C.sc},${ry * .1 * C.sc}`, fill: 'none', stroke: '#7a4a34', 'stroke-width': 4 * C.sc, 'stroke-linecap': 'round' }, g);
   return on => vis(g, on);
 }
 // Ears are cut as parts of the figure; hung inside the head they turn with it and still flick on their own pins.
@@ -37,9 +37,11 @@ function jackGarden(p, view) {
   for (const n of ['gooseA', 'gooseD', 'gooseB', 'gooseC']) { put[n] = cutPuppet(yard, n); at[n] = pagePos('garden', n); }
   for (const n of ['leafM', 'leafT', 'leafR', 'rose2', 'leaf1', 'rose1', 'dog']) { put[n] = cutPuppet(cam.stage, n); at[n] = pagePos('garden', n); }
   ears(put.dog);
-  const lid = eyelid(put.dog, 'dog', 'head', [882, 1087], 15, 8, '#703424', 20, false)   // his eye is a glint in the fur: shut, the glint is gone;
+  // The print leaves his eye a bare white glint, blank in a close-up: brown it and give it a pupil. No blink: a lid here reads as a hole.
+  const D = CUT.dog, eye = mk('g', { transform: `translate(${(879 - D.pa[0]) * D.sc} ${(1089 - D.pa[1]) * D.sc}) rotate(38) scale(${D.sc})` }, put.dog.part.head);
+  mk('ellipse', { rx: 14, ry: 8.5, fill: '#b9793f' }, eye); mk('circle', { cx: 1, r: 6.5, fill: '#2e1610' }, eye); mk('circle', { cx: 1, cy: -3.5, r: 2, fill: '#fbf3e2' }, eye);
   // necks: { gooseB: degrees, … }; hideA: 0 out … 1 gone behind the wall; bill: 0 … 1 open; duck 0 … 1 all of them;
-  // dog: { head, earL, earR, shut }; wind 0 … 2
+  // dog: { head, ear, puff, flicks }; wind 0 … 2
   const act = (q, f, { necks = {}, bob = {}, hideA = 0, bill = 0, duck = 0, dog = {}, wind = 1 } = {}) => {
     const t = twos(q);
     for (const [i, n] of ['gooseB', 'gooseC', 'gooseD'].entries()) {
@@ -55,7 +57,6 @@ function jackGarden(p, view) {
     for (const [n, k, a] of [['rose1', 0, .9], ['leaf1', .6, 2], ['rose2', 1.1, 1], ['leafT', 1.6, 1.5], ['leafR', 2.2, 1.7], ['leafM', 2.9, 1.3]])
       put[n].pose({ x: at[n].x, y: at[n].y, rot: a * g(k) }, f);
     const fl = flick(q, ...(dog.flicks || []));
-    lid(!!dog.shut);
     put.dog.pose({ x: at.dog.x, y: at.dog.y, sq: 1 + .007 * Math.sin(t * 1.7) + (dog.puff ?? 0) * .015, move: { head: [1.6 * (dog.head ?? 0), 0] }, parts: { head: (dog.head ?? 0) + 1.1 * Math.sin(t * .8),
       earL: 16 * fl + (dog.ear ?? 0), earR: -14 * fl - (dog.ear ?? 0) } }, f);
     // the grass by the wall's foot is painted into the set; the clouds of leaves over the fence stir

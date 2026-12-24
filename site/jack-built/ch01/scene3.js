@@ -37,6 +37,6 @@ function scene3(p, D) {
     lean += (goal - lean) * .2;
     const talk = OPEN[findMouth()] ?? .3;
     garden.act(q, f, { hideA: 1 - out, bill: talk, necks: { gooseA: lean - 6 * talk + (q < TP + 1.5 ? 6 * Math.sin((q - TP) * 6) * out * (1 - span(q, TP + .8, TP + 1.5)) : 0), gooseB: saw ? 5 : -2, gooseC: saw ? -6 : 0, gooseD: saw ? -7 : 0 },
-      dog: { shut: q % 4.3 > 4.1 || saw === put.dog.g, flicks: [Math.floor(q / 3.1) * 3.1 + 1.2], head: saw === put.dog.g ? 4 : 2 * Math.sin(t * .5), puff: saw === put.dog.g ? 1 : 0 } });
+      dog: { flicks: [Math.floor(q / 3.1) * 3.1 + 1.2], head: saw === put.dog.g ? 4 : 2 * Math.sin(t * .5), puff: saw === put.dog.g ? 1 : 0 } });
   });
 }

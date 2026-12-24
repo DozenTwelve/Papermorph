@@ -14,7 +14,7 @@ function scene4(p, D) {
   stopClock(D, (q, f) => {
     const turn = span(q, .6, 1.0), duck = span(q, TU + .75, TU + .95) * (1 - .75 * span(q, T3 + 1.6, T3 + 2.4)), a = between(q, TU, TU + .75);
     act(q, f, { duck, hideA: span(q, TU + .8, TU + 1) - span(q, T3 + 1.4, T3 + 1.9) * .9, bill: a ? OPEN4(q - TU) : .05, necks: { gooseA: a ? -8 : 0, gooseB: -5 * span(q, T2, TU), gooseC: -8 * span(q, T2, TU), gooseD: -8 * span(q, T2, TU) },
-      dog: { head: 4 * turn - 2 * flick(q, .7), ear: 5 * turn, puff: turn * Math.max(0, Math.sin(q * 5)), shut: blinking(q, [.35, 1.6, T3 + 1]), flicks: [.2, T3 + 1.7] } });
+      dog: { head: 4 * turn - 2 * flick(q, .7), ear: 5 * turn, puff: turn * Math.max(0, Math.sin(q * 5)), flicks: [.2, T3 + 1.7] } });
     card(q);
   });
 }

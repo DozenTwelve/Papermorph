@@ -34,7 +34,7 @@ function scene2(p, D, m) {
       garden.act(q, f, {
         necks: { gooseB: hear * (4 * c - 5) , gooseC: hear * (-7 + 9 * nod * c + 14 * d), gooseD: hear * (-5 - 9 * nod * d), gooseA: 6 * hear * d + (q > TH - .35 ? 8 : 0) - 12 * honk },
         bob: { gooseC: 7 * nod * c, gooseD: 7 * nod * d }, bill: Math.max(honk, a * nod * .8, hear * .15), hideA: gone,
-        dog: { shut: blinking(q, [3.9, 5.0, T5 + 1.2]), flicks: [1.9, 4.3, TH + .1], head: -3 * (1 - span(q, 3.2, 4.2)) + 4 * turn, ear: 5 * turn, puff: turn * Math.max(0, Math.sin(q * 6)) },
+        dog: { flicks: [1.9, 4.3, TH + .1], head: -3 * (1 - span(q, 3.2, 4.2)) + 4 * turn, ear: 5 * turn, puff: turn * Math.max(0, Math.sin(q * 6)) },
         wind: 1 + .9 * peak(q, .9, 1.2) });
     }
     turn(q);
